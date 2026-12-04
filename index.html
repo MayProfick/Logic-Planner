@@ -1,0 +1,1607 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Logic Planner</title>
+    <!-- Встроенная иконка вкладки/окна в виде схемы потока на тёмном фоне -->
+    <link rel="icon" href="icon.ico" type="image/x-icon">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #0f131a;
+            color: #e2e8f0;
+            font-family: 'Inter', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+        .font-mono-tech {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        /* Скрытие стандартного ползунка у input[type="color"] */
+        input[type="color"]::-webkit-color-swatch-wrapper {
+            padding: 0;
+        }
+        input[type="color"]::-webkit-color-swatch {
+            border: none;
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="bg-[#0f131a] text-slate-200 flex flex-col h-screen w-screen overflow-hidden">
+
+    <!-- ВЕРХНЯЯ ПАНЕЛЬ ИНСТРУМЕНТОВ (ТЁМНЫЙ ИНЖЕНЕРНЫЙ СТИЛЬ) -->
+    <header class="z-30 bg-[#151a23]/95 backdrop-blur-md border-b border-slate-800/90 px-3 py-2 flex items-start justify-between gap-3 shadow-2xl">
+        <!-- Левая группа: Две строки — фигуры над загрузкой, языками и историей -->
+        <div class="flex flex-col items-start gap-2">
+            <!-- Верхний ряд: Перетаскиваемые фигуры на холст (Зажать ЛКМ и перенести) -->
+            <div class="flex flex-wrap items-center gap-1.5 bg-[#0d1117] p-1 rounded-xl border border-slate-800/90 shadow-inner">
+                <span data-i18n="dragHint" class="text-[11px] text-slate-400 px-2 hidden md:inline font-medium">Перетащите на поле:</span>
+
+                <div onmousedown="startPaletteDrag(event, 'rect')" data-i18n-title="dragTitle" title="Зажмите ЛКМ и перетащите на поле" class="cursor-grab active:cursor-grabbing flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800/75 hover:bg-slate-700/80 text-slate-200 text-xs font-medium transition border border-slate-700/70">
+                    <span class="w-3.5 h-3.5 border-2 border-slate-300 rounded-[2px] inline-block pointer-events-none"></span>
+                    <span data-i18n="shapeRect" class="pointer-events-none">Квадрат</span>
+                </div>
+
+                <div onmousedown="startPaletteDrag(event, 'pill')" data-i18n-title="dragTitle" title="Зажмите ЛКМ и перетащите на поле" class="cursor-grab active:cursor-grabbing flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800/75 hover:bg-slate-700/80 text-slate-200 text-xs font-medium transition border border-slate-700/70">
+                    <span class="w-4 h-3.5 border-2 border-slate-300 rounded-full inline-block pointer-events-none"></span>
+                    <span data-i18n="shapePill" class="pointer-events-none">Капсула</span>
+                </div>
+
+                <div onmousedown="startPaletteDrag(event, 'diamond')" data-i18n-title="dragTitle" title="Зажмите ЛКМ и перетащите на поле" class="cursor-grab active:cursor-grabbing flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800/75 hover:bg-slate-700/80 text-slate-200 text-xs font-medium transition border border-slate-700/70">
+                    <span class="w-3 h-3 border-2 border-slate-300 rotate-45 inline-block mx-0.5 pointer-events-none"></span>
+                    <span data-i18n="shapeDiamond" class="pointer-events-none">Ромб</span>
+                </div>
+
+                <div onmousedown="startPaletteDrag(event, 'circle')" data-i18n-title="dragTitle" title="Зажмите ЛКМ и перетащите на поле" class="cursor-grab active:cursor-grabbing flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800/75 hover:bg-slate-700/80 text-slate-200 text-xs font-medium transition border border-slate-700/70">
+                    <span class="w-3.5 h-3.5 border-2 border-slate-300 rounded-full inline-block pointer-events-none"></span>
+                    <span data-i18n="shapeCircle" class="pointer-events-none">Круг</span>
+                </div>
+            </div>
+
+            <!-- Нижний ряд: Языки, история и Сохранение/Загрузка/Очистка -->
+            <div class="flex flex-wrap items-center gap-1.5">
+                <!-- Переключатель языков -->
+                <div class="flex items-center gap-0.5 px-1.5 py-1 rounded-lg bg-[#0d1117] border border-slate-800/90 text-[11px] font-semibold">
+                    <i class="fa-solid fa-globe text-slate-400 text-[10px] mr-1 ml-0.5"></i>
+                    <button type="button" onclick="setLanguage('en')" data-lang="en" class="lang-btn px-1.5 py-0.5 rounded text-slate-300 hover:bg-slate-800 transition">EN</button>
+                    <button type="button" onclick="setLanguage('ru')" data-lang="ru" class="lang-btn px-1.5 py-0.5 rounded text-slate-300 hover:bg-slate-800 transition">RU</button>
+                    <button type="button" onclick="setLanguage('uk')" data-lang="uk" class="lang-btn px-1.5 py-0.5 rounded text-slate-300 hover:bg-slate-800 transition">UK</button>
+                    <button type="button" onclick="setLanguage('zh')" data-lang="zh" class="lang-btn px-1.5 py-0.5 rounded text-slate-300 hover:bg-slate-800 transition">ZH</button>
+                </div>
+
+                <div class="h-5 w-[1px] bg-slate-800 mx-0.5"></div>
+
+                <button type="button" onclick="undo()" id="btnUndo" data-i18n-title="undoTitle" title="Отменить (Ctrl+Z)" class="p-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-200 disabled:opacity-35 text-xs transition border border-slate-700/70">
+                    <i class="fa-solid fa-rotate-left"></i>
+                </button>
+                <button type="button" onclick="redo()" id="btnRedo" data-i18n-title="redoTitle" title="Повторить (Ctrl+Y)" class="p-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-200 disabled:opacity-35 text-xs transition border border-slate-700/70">
+                    <i class="fa-solid fa-rotate-right"></i>
+                </button>
+
+                <div class="h-5 w-[1px] bg-slate-800 mx-0.5"></div>
+
+                <button type="button" onclick="exportJSON()" data-i18n-title="saveTitle" title="Сохранить схему в файл JSON" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800/75 hover:bg-slate-700/80 text-slate-200 text-xs font-medium transition border border-slate-700/70">
+                    <i class="fa-solid fa-download text-slate-300"></i>
+                    <span data-i18n="save" class="hidden sm:inline">Сохранить</span>
+                </button>
+                <label data-i18n-title="loadTitle" title="Загрузить схему из файла JSON" class="cursor-pointer flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800/75 hover:bg-slate-700/80 text-slate-200 text-xs font-medium transition border border-slate-700/70">
+                    <i class="fa-solid fa-upload text-slate-300"></i>
+                    <span data-i18n="load" class="hidden sm:inline">Загрузить</span>
+                    <input type="file" accept=".json" onchange="importJSON(event)" class="hidden">
+                </label>
+                <button type="button" onclick="openClearModal()" data-i18n-title="clearTitle" title="Очистить всё поле" class="p-2 rounded-lg bg-slate-800/75 hover:bg-slate-700/80 text-slate-200 text-xs transition border border-slate-700/70">
+                    <i class="fa-solid fa-trash-can text-slate-300"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- КОНТЕКСТНАЯ ПАНЕЛЬ ВЫБРАННОГО БЛОКА -->
+    <div id="nodeInspector" class="hidden z-30 fixed top-24 left-1/2 -translate-x-1/2 bg-[#161b24]/95 backdrop-blur-md border border-slate-700/90 rounded-2xl px-4 py-2.5 shadow-2xl flex flex-wrap items-center gap-3 transition-all">
+        <!-- Выбор формы -->
+        <div class="flex items-center gap-1.5">
+            <span data-i18n="shapeLabel" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mr-1">Форма:</span>
+            <button type="button" onclick="changeSelectedShape('rect')" data-shape="rect" data-i18n-title="shapeRect" class="shape-btn p-1.5 rounded-lg border border-slate-700/80 hover:bg-slate-800 text-slate-200 transition" title="Квадрат">
+                <span class="w-3.5 h-3.5 border-2 border-current rounded-[2px] block"></span>
+            </button>
+            <button type="button" onclick="changeSelectedShape('pill')" data-shape="pill" data-i18n-title="shapePill" class="shape-btn p-1.5 rounded-lg border border-slate-700/80 hover:bg-slate-800 text-slate-200 transition" title="Капсула">
+                <span class="w-4 h-3.5 border-2 border-current rounded-full block"></span>
+            </button>
+            <button type="button" onclick="changeSelectedShape('diamond')" data-shape="diamond" data-i18n-title="shapeDiamond" class="shape-btn p-1.5 rounded-lg border border-slate-700/80 hover:bg-slate-800 text-slate-200 transition" title="Ромб">
+                <span class="w-3 h-3 border-2 border-current rotate-45 block m-0.5"></span>
+            </button>
+            <button type="button" onclick="changeSelectedShape('circle')" data-shape="circle" data-i18n-title="shapeCircle" class="shape-btn p-1.5 rounded-lg border border-slate-700/80 hover:bg-slate-800 text-slate-200 transition" title="Круг">
+                <span class="w-3.5 h-3.5 border-2 border-current rounded-full block"></span>
+            </button>
+        </div>
+
+        <div class="h-6 w-[1px] bg-slate-800"></div>
+
+        <!-- Палитра цветов + RGB (Темно-серый / Серый / Яркий серый / Голубой / Жёлтый / Зелёный / RGB) -->
+        <div class="flex items-center gap-1.5">
+            <span data-i18n="colorLabel" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mr-1">Color:</span>
+            <button type="button" onclick="changeSelectedColor('darkGray')" data-i18n-title="colorDarkGray" class="w-5 h-5 rounded-full bg-[#1e2634] border-2 border-[#475569] hover:scale-110 transition" title="Dark Gray"></button>
+            <button type="button" onclick="changeSelectedColor('gray')" data-i18n-title="colorGray" class="w-5 h-5 rounded-full bg-[#3f3f46] border-2 border-[#71717a] hover:scale-110 transition" title="Gray"></button>
+            <button type="button" onclick="changeSelectedColor('brightGray')" data-i18n-title="colorBrightGray" class="w-5 h-5 rounded-full bg-[#94a3b8] border-2 border-[#e2e8f0] hover:scale-110 transition" title="Bright Gray"></button>
+            <button type="button" onclick="changeSelectedColor('cyan')" data-i18n-title="colorCyan" class="w-5 h-5 rounded-full bg-[#0284c7] border-2 border-[#38bdf8] hover:scale-110 transition" title="Light Blue / Cyan"></button>
+            <button type="button" onclick="changeSelectedColor('yellow')" data-i18n-title="colorYellow" class="w-5 h-5 rounded-full bg-[#ca8a04] border-2 border-[#facc15] hover:scale-110 transition" title="Yellow"></button>
+            <button type="button" onclick="changeSelectedColor('green')" data-i18n-title="colorGreen" class="w-5 h-5 rounded-full bg-[#16a34a] border-2 border-[#4ade80] hover:scale-110 transition" title="Green"></button>
+
+            <!-- Произвольный RGB цвет -->
+            <label data-i18n-title="colorRgb" title="Pick any RGB color" class="relative w-5 h-5 rounded-full border-2 border-slate-300 hover:scale-110 transition cursor-pointer overflow-hidden flex items-center justify-center shadow-sm" style="background: conic-gradient(from 0deg, #ff0040, #ff8000, #ffff00, #00ff40, #00ffff, #0040ff, #8000ff, #ff0040);">
+                <input type="color" id="rgbColorPicker" oninput="changeSelectedCustomColor(this.value)" onchange="pushHistory()" class="opacity-0 absolute inset-0 w-full h-full cursor-pointer">
+            </label>
+        </div>
+
+        <div class="h-6 w-[1px] bg-slate-800"></div>
+
+        <!-- Действия с блоком -->
+        <div class="flex items-center gap-1.5">
+            <button type="button" onclick="editSelectedNodeText()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 flex items-center gap-1.5 transition">
+                <i class="fa-solid fa-pen text-[11px] text-slate-400"></i>
+                <span data-i18n="editText">Текст</span>
+            </button>
+            <button type="button" onclick="duplicateSelectedNode()" data-i18n-title="duplicateTitle" title="Дублировать блок" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs transition">
+                <i class="fa-regular fa-copy"></i>
+            </button>
+            <button type="button" onclick="deleteSelected()" data-i18n-title="deleteBlockTitle" title="Удалить блок (Delete)" class="p-2 rounded-lg bg-rose-950/60 hover:bg-rose-700 border border-rose-800/60 text-rose-200 text-xs transition">
+                <i class="fa-solid fa-trash"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- КОНТЕКСТНАЯ ПАНЕЛЬ ВЫБРАННОГО ПРОВОДА -->
+    <div id="wireInspector" class="hidden z-30 fixed top-24 left-1/2 -translate-x-1/2 bg-[#161b24]/95 backdrop-blur-md border border-slate-700/90 rounded-2xl px-4 py-2.5 shadow-2xl flex flex-wrap items-center gap-3">
+        <div class="flex items-center gap-2">
+            <i class="fa-solid fa-minus text-slate-300 text-sm"></i>
+            <span data-i18n="wireLabel" class="text-xs font-semibold text-slate-300">Связь:</span>
+            <input type="text" id="wireLabelInput" oninput="updateSelectedWireLabel(this.value)" data-i18n-placeholder="wirePlaceholder" placeholder="Подпись (напр. Да, Тик)..." class="bg-[#0d1117] border border-slate-700 focus:border-slate-400 rounded-lg px-2.5 py-1 text-xs text-slate-100 placeholder-slate-500 outline-none w-48">
+        </div>
+
+        <button type="button" onclick="deleteSelected()" class="px-2.5 py-1.5 rounded-lg bg-rose-950/60 hover:bg-rose-700 border border-rose-800/60 text-rose-200 text-xs font-medium flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-trash"></i>
+            <span data-i18n="deleteBtn">Удалить</span>
+        </button>
+    </div>
+
+    <!-- РАБОЧИЙ ХОЛСТ (ТЁМНАЯ ИНЖЕНЕРНАЯ СЕТКА) -->
+    <main id="canvasContainer" class="relative flex-1 w-full h-full overflow-hidden cursor-grab active:cursor-grabbing bg-[#0f131a]">
+        <canvas id="gridCanvas" class="absolute inset-0 pointer-events-none"></canvas>
+
+        <!-- Трансформируемый слой мира -->
+        <div id="worldLayer" class="absolute top-0 left-0 origin-top-left will-change-transform">
+            <!-- SVG слой для проводов (z-0, строго под блоками) -->
+            <svg id="wiresSvg" class="overflow-visible absolute top-0 left-0 pointer-events-none z-0" width="1" height="1">
+                <g id="wiresGroup"></g>
+                <!-- Временный белый провод при протягивании ПКМ -->
+                <line id="tempWire" x1="0" y1="0" x2="0" y2="0" stroke="#ffffff" stroke-width="2" stroke-dasharray="5,5" class="hidden"/>
+            </svg>
+
+            <!-- Контейнер для блоков (z-10, перекрывает центральную часть проводов) -->
+            <div id="nodesLayer" class="relative z-10"></div>
+        </div>
+
+        <!-- Призрачный контур при перетаскивании из верхней панели -->
+        <div id="paletteGhost" class="hidden fixed pointer-events-none z-50 -translate-x-1/2 -translate-y-1/2 opacity-90"></div>
+
+        <!-- Быстрое меню добавления блока по клавише A (как в Blender) -->
+        <div id="quickAddMenu" onmousedown="event.stopPropagation()" class="hidden fixed z-50 bg-[#151a23]/95 backdrop-blur-md border border-slate-700 rounded-xl p-1.5 shadow-2xl min-w-[172px]">
+            <div class="px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 border-b border-slate-800 mb-1 flex items-center justify-between">
+                <span data-i18n="addBlockTitle">Добавить блок</span>
+                <span class="font-mono-tech text-[9px] px-1.5 py-0.5 bg-slate-800 rounded text-slate-300">A</span>
+            </div>
+            <button type="button" onclick="addFromQuickMenu('rect')" class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-xs text-slate-200 transition text-left">
+                <span class="w-3.5 h-3.5 border-2 border-slate-300 rounded-[2px] inline-block"></span>
+                <span data-i18n="shapeRect">Квадрат</span>
+            </button>
+            <button type="button" onclick="addFromQuickMenu('pill')" class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-xs text-slate-200 transition text-left">
+                <span class="w-4 h-3.5 border-2 border-slate-300 rounded-full inline-block"></span>
+                <span data-i18n="shapePill">Капсула</span>
+            </button>
+            <button type="button" onclick="addFromQuickMenu('diamond')" class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-xs text-slate-200 transition text-left">
+                <span class="w-3 h-3 border-2 border-slate-300 rotate-45 inline-block mx-0.5"></span>
+                <span data-i18n="shapeDiamond">Ромб</span>
+            </button>
+            <button type="button" onclick="addFromQuickMenu('circle')" class="w-full flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg hover:bg-slate-800 text-xs text-slate-200 transition text-left">
+                <span class="w-3.5 h-3.5 border-2 border-slate-300 rounded-full inline-block"></span>
+                <span data-i18n="shapeCircle">Круг</span>
+            </button>
+        </div>
+
+        <!-- НИЖНЯЯ ПАНЕЛЬ МАСШТАБА -->
+        <div class="fixed bottom-4 left-4 z-20 flex items-center gap-2 bg-[#151a23]/90 backdrop-blur-md border border-slate-800 rounded-xl px-3 py-1.5 shadow-xl text-xs text-slate-300">
+            <button type="button" onclick="zoomBy(-0.15)" data-i18n-title="zoomOut" class="p-1.5 hover:bg-slate-800 rounded-lg transition" title="Отдалить">
+                <i class="fa-solid fa-magnifying-glass-minus"></i>
+            </button>
+            <span id="zoomLabel" class="font-mono-tech w-12 text-center font-semibold text-slate-200">100%</span>
+            <button type="button" onclick="zoomBy(0.15)" data-i18n-title="zoomIn" class="p-1.5 hover:bg-slate-800 rounded-lg transition" title="Приблизить">
+                <i class="fa-solid fa-magnifying-glass-plus"></i>
+            </button>
+            <div class="h-4 w-[1px] bg-slate-800 mx-0.5"></div>
+            <button type="button" onclick="resetView()" data-i18n="centerBtn" data-i18n-title="centerTitle" class="px-2 py-1 hover:bg-slate-800 rounded-lg transition text-[11px]" title="Вернуться в центр">
+                Центр
+            </button>
+        </div>
+
+        <!-- ПОДСКАЗКИ УПРАВЛЕНИЯ В ПРАВОМ НИЖНЕМ УГЛУ -->
+        <div id="bottomHints" class="fixed bottom-4 right-4 z-20 hidden lg:flex items-center gap-3 bg-[#151a23]/90 backdrop-blur-md border border-slate-800 rounded-xl px-3.5 py-2 text-[11px] text-slate-400 shadow-xl">
+            <span><b class="text-slate-200">A</b> — <span data-i18n="hintMenu">меню блоков</span></span>
+            <span>•</span>
+            <span><b data-i18n="hintDblClickKey" class="text-slate-200">2×Клик</b> <span data-i18n="hintDblClick">по блоку — текст</span></span>
+            <span>•</span>
+            <span><b data-i18n="hintRmbKey" class="text-slate-200">Зажать ПКМ</b> <span data-i18n="hintRmb">на блоке — провод</span></span>
+            <span>•</span>
+            <span><b class="text-slate-200">Del</b> — <span data-i18n="hintDel">удалить</span></span>
+        </div>
+    </main>
+
+    <!-- МОДАЛЬНОЕ ОКНО ПОДТВЕРЖДЕНИЯ ОЧИСТКИ -->
+    <div id="clearModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-[#161b24] border border-slate-700 rounded-2xl max-w-sm w-full p-5 shadow-2xl">
+            <div class="flex items-center gap-3 mb-3">
+                <div class="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-500/40 flex items-center justify-center text-rose-400">
+                    <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+                </div>
+                <h3 data-i18n="clearModalTitle" class="text-base font-bold text-slate-100">Очистить холст?</h3>
+            </div>
+            <p data-i18n="clearModalDesc" class="text-xs text-slate-400 leading-relaxed mb-5">
+                Все блоки и связи будут удалены с экрана. Вы сможете отменить это действие кнопкой «Назад» (Ctrl+Z).
+            </p>
+            <div class="flex justify-end gap-2">
+                <button type="button" onclick="closeClearModal()" data-i18n="cancelBtn" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-200 transition">
+                    Отмена
+                </button>
+                <button type="button" onclick="confirmClearCanvas()" data-i18n="clearConfirmBtn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-xs font-semibold text-white shadow-lg shadow-rose-900/40 transition">
+                    Очистить всё
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ВСПЛЫВАЮЩЕЕ УВЕДОМЛЕНИЕ -->
+    <div id="toast" class="fixed bottom-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 bg-[#1c222d] border border-slate-700 text-slate-100 text-xs font-medium px-4 py-2 rounded-full shadow-2xl">
+        Уведомление
+    </div>
+
+    <script>
+        // =========================================================================
+        // ЛОКАЛИЗАЦИЯ ИНТЕРФЕЙСА (RU / EN / UK / ZH)
+        // =========================================================================
+        const TRANSLATIONS = {
+            ru: {
+                appTitle: 'Logic Planner',
+                dragHint: 'Перетащите на поле:',
+                dragTitle: 'Зажмите ЛКМ и перетащите на поле',
+                shapeRect: 'Квадрат',
+                shapePill: 'Капсула',
+                shapeDiamond: 'Ромб',
+                shapeCircle: 'Круг',
+                undoTitle: 'Отменить (Ctrl+Z)',
+                redoTitle: 'Повторить (Ctrl+Y)',
+                save: 'Сохранить',
+                saveTitle: 'Сохранить схему в файл JSON',
+                load: 'Загрузить',
+                loadTitle: 'Загрузить схему из файла JSON',
+                clearTitle: 'Очистить всё поле',
+                shapeLabel: 'Форма:',
+                colorLabel: 'Цвет:',
+                colorDarkGray: 'Тёмно-серый',
+                colorGray: 'Серый',
+                colorBrightGray: 'Ярко-серый',
+                colorCyan: 'Голубой',
+                colorYellow: 'Жёлтый',
+                colorGreen: 'Зелёный',
+                colorRgb: 'Выбрать любой RGB цвет',
+                editText: 'Текст',
+                duplicateTitle: 'Дублировать блок',
+                deleteBlockTitle: 'Удалить блок (Delete)',
+                wireLabel: 'Связь:',
+                wirePlaceholder: 'Подпись (напр. Да, Тик)...',
+                deleteBtn: 'Удалить',
+                addBlockTitle: 'Добавить блок',
+                zoomOut: 'Отдалить',
+                zoomIn: 'Приблизить',
+                centerBtn: 'Центр',
+                centerTitle: 'Вернуться в центр',
+                hintMenu: 'меню блоков',
+                hintDblClickKey: '2×Клик',
+                hintDblClick: 'по блоку — текст',
+                hintRmbKey: 'Зажать ПКМ',
+                hintRmb: 'на блоке — провод',
+                hintDel: 'удалить',
+                clearModalTitle: 'Очистить холст?',
+                clearModalDesc: 'Все блоки и связи будут удалены с экрана. Вы сможете отменить это действие кнопкой «Назад» (Ctrl+Z).',
+                cancelBtn: 'Отмена',
+                clearConfirmBtn: 'Очистить всё',
+                defaultRect: 'Новый блок',
+                defaultPill: 'Действие',
+                defaultDiamond: 'Условие?',
+                defaultCircle: 'Узел',
+                fallbackBlock: 'Блок',
+                toastUndo: 'Действие отменено',
+                toastRedo: 'Действие возвращено',
+                toastDuplicated: 'Блок продублирован',
+                toastBlockDeleted: 'Блок удалён',
+                toastWireDeleted: 'Связь удалена',
+                toastSaved: 'Схема сохранена в JSON',
+                toastLoaded: 'Схема успешно загружена',
+                toastInvalidFile: 'Неверный формат файла схемы',
+                toastJsonError: 'Ошибка при чтении JSON',
+                toastCleared: 'Холст очищен'
+            },
+            en: {
+                appTitle: 'Logic Planner',
+                dragHint: 'Drag onto canvas:',
+                dragTitle: 'Hold LMB and drag onto the canvas',
+                shapeRect: 'Square',
+                shapePill: 'Capsule',
+                shapeDiamond: 'Diamond',
+                shapeCircle: 'Circle',
+                undoTitle: 'Undo (Ctrl+Z)',
+                redoTitle: 'Redo (Ctrl+Y)',
+                save: 'Save',
+                saveTitle: 'Save diagram to JSON file',
+                load: 'Load',
+                loadTitle: 'Load diagram from JSON file',
+                clearTitle: 'Clear entire canvas',
+                shapeLabel: 'Shape:',
+                colorLabel: 'Color:',
+                colorDarkGray: 'Dark Gray',
+                colorGray: 'Gray',
+                colorBrightGray: 'Bright Gray',
+                colorCyan: 'Light Blue / Cyan',
+                colorYellow: 'Yellow',
+                colorGreen: 'Green',
+                colorRgb: 'Pick any RGB color',
+                editText: 'Text',
+                duplicateTitle: 'Duplicate block',
+                deleteBlockTitle: 'Delete block (Delete)',
+                wireLabel: 'Wire:',
+                wirePlaceholder: 'Label (e.g. Yes, Tick)...',
+                deleteBtn: 'Delete',
+                addBlockTitle: 'Add Block',
+                zoomOut: 'Zoom out',
+                zoomIn: 'Zoom in',
+                centerBtn: 'Center',
+                centerTitle: 'Reset view to center',
+                hintMenu: 'add block menu',
+                hintDblClickKey: '2×Click',
+                hintDblClick: 'block — edit text',
+                hintRmbKey: 'Hold RMB',
+                hintRmb: 'on block — wire',
+                hintDel: 'delete',
+                clearModalTitle: 'Clear canvas?',
+                clearModalDesc: 'All blocks and wires will be removed from the screen. You can undo this action with Undo (Ctrl+Z).',
+                cancelBtn: 'Cancel',
+                clearConfirmBtn: 'Clear all',
+                defaultRect: 'New block',
+                defaultPill: 'Action',
+                defaultDiamond: 'Condition?',
+                defaultCircle: 'Node',
+                fallbackBlock: 'Block',
+                toastUndo: 'Action undone',
+                toastRedo: 'Action redone',
+                toastDuplicated: 'Block duplicated',
+                toastBlockDeleted: 'Block deleted',
+                toastWireDeleted: 'Wire deleted',
+                toastSaved: 'Diagram saved to JSON',
+                toastLoaded: 'Diagram loaded successfully',
+                toastInvalidFile: 'Invalid diagram file format',
+                toastJsonError: 'Error reading JSON file',
+                toastCleared: 'Canvas cleared'
+            },
+            uk: {
+                appTitle: 'Logic Planner',
+                dragHint: 'Перетягніть на поле:',
+                dragTitle: 'Затисніть ЛКМ і перетягніть на поле',
+                shapeRect: 'Квадрат',
+                shapePill: 'Капсула',
+                shapeDiamond: 'Ромб',
+                shapeCircle: 'Коло',
+                undoTitle: 'Скасувати (Ctrl+Z)',
+                redoTitle: 'Повторити (Ctrl+Y)',
+                save: 'Зберегти',
+                saveTitle: 'Зберегти схему у файл JSON',
+                load: 'Завантажити',
+                loadTitle: 'Завантажити схему з файлу JSON',
+                clearTitle: 'Очистити все поле',
+                shapeLabel: 'Форма:',
+                colorLabel: 'Колір:',
+                colorDarkGray: 'Темно-сірий',
+                colorGray: 'Сірий',
+                colorBrightGray: 'Яскраво-сірий',
+                colorCyan: 'Блакитний',
+                colorYellow: 'Жовтий',
+                colorGreen: 'Зелений',
+                colorRgb: 'Обрати будь-який RGB колір',
+                editText: 'Текст',
+                duplicateTitle: 'Дублювати блок',
+                deleteBlockTitle: 'Видалити блок (Delete)',
+                wireLabel: 'Звʼязок:',
+                wirePlaceholder: 'Підпис (напр. Так, Тік)...',
+                deleteBtn: 'Видалити',
+                addBlockTitle: 'Додати блок',
+                zoomOut: 'Віддалити',
+                zoomIn: 'Наблизити',
+                centerBtn: 'Центр',
+                centerTitle: 'Повернутися в центр',
+                hintMenu: 'меню блоків',
+                hintDblClickKey: '2×Клік',
+                hintDblClick: 'по блоку — текст',
+                hintRmbKey: 'Затиснути ПКМ',
+                hintRmb: 'на блоці — дріт',
+                hintDel: 'видалити',
+                clearModalTitle: 'Очистити полотно?',
+                clearModalDesc: 'Усі блоки та звʼязки буде видалено з екрана. Ви зможете скасувати цю дію кнопкою «Назад» (Ctrl+Z).',
+                cancelBtn: 'Скасувати',
+                clearConfirmBtn: 'Очистити все',
+                defaultRect: 'Новий блок',
+                defaultPill: 'Дія',
+                defaultDiamond: 'Умова?',
+                defaultCircle: 'Вузол',
+                fallbackBlock: 'Блок',
+                toastUndo: 'Дію скасовано',
+                toastRedo: 'Дію повернуто',
+                toastDuplicated: 'Блок продубльовано',
+                toastBlockDeleted: 'Блок видалено',
+                toastWireDeleted: 'Звʼязок видалено',
+                toastSaved: 'Схему збережено в JSON',
+                toastLoaded: 'Схему успішно завантажено',
+                toastInvalidFile: 'Невірний формат файлу схеми',
+                toastJsonError: 'Помилка читання JSON',
+                toastCleared: 'Полотно очищено'
+            },
+            zh: {
+                appTitle: '逻辑规划器',
+                dragHint: '拖放到画布：',
+                dragTitle: '按住左键并拖放到画布上',
+                shapeRect: '方形',
+                shapePill: '胶囊',
+                shapeDiamond: '菱形',
+                shapeCircle: '圆形',
+                undoTitle: '撤销 (Ctrl+Z)',
+                redoTitle: '重做 (Ctrl+Y)',
+                save: '保存',
+                saveTitle: '将逻辑图保存为 JSON 文件',
+                load: '加载',
+                loadTitle: '从 JSON 文件加载逻辑图',
+                clearTitle: '清空整个画布',
+                shapeLabel: '形状：',
+                colorLabel: '颜色：',
+                colorDarkGray: '深灰色',
+                colorGray: '灰色',
+                colorBrightGray: '亮灰色',
+                colorCyan: '浅蓝色',
+                colorYellow: '黄色',
+                colorGreen: '绿色',
+                colorRgb: '选择任意 RGB 颜色',
+                editText: '文本',
+                duplicateTitle: '复制模块',
+                deleteBlockTitle: '删除模块 (Delete)',
+                wireLabel: '连线：',
+                wirePlaceholder: '标签（例如：是、脉冲）...',
+                deleteBtn: '删除',
+                addBlockTitle: '添加模块',
+                zoomOut: '缩小',
+                zoomIn: '放大',
+                centerBtn: '居中',
+                centerTitle: '回到中心',
+                hintMenu: '模块菜单',
+                hintDblClickKey: '双击',
+                hintDblClick: '模块 — 编辑文本',
+                hintRmbKey: '按住右键',
+                hintRmb: '拖动 — 连接线路',
+                hintDel: '删除',
+                clearModalTitle: '清空画布？',
+                clearModalDesc: '所有模块和连线都将从画布中移除。您可以使用撤销 (Ctrl+Z) 恢复。',
+                cancelBtn: '取消',
+                clearConfirmBtn: '全部清空',
+                defaultRect: '新模块',
+                defaultPill: '动作',
+                defaultDiamond: '条件？',
+                defaultCircle: '节点',
+                fallbackBlock: '模块',
+                toastUndo: '已撤销操作',
+                toastRedo: '已重做操作',
+                toastDuplicated: '模块已复制',
+                toastBlockDeleted: '模块已删除',
+                toastWireDeleted: '连线已删除',
+                toastSaved: '已保存为 JSON',
+                toastLoaded: '逻辑图加载成功',
+                toastInvalidFile: '无效的文件格式',
+                toastJsonError: '读取 JSON 时出错',
+                toastCleared: '画布已清空'
+            }
+        };
+
+        // По умолчанию всегда загружается английский язык ('en')
+        let currentLang = localStorage.getItem('logic_planner_v2_lang') || 'en';
+        if (!TRANSLATIONS[currentLang]) currentLang = 'en';
+
+        function t(key) {
+            return (TRANSLATIONS[currentLang] && TRANSLATIONS[currentLang][key]) || TRANSLATIONS.en[key] || key;
+        }
+
+        function setLanguage(lang) {
+            if (!TRANSLATIONS[lang]) return;
+            currentLang = lang;
+            localStorage.setItem('logic_planner_v2_lang', lang);
+            document.documentElement.lang = lang;
+            applyLanguage();
+        }
+
+        function applyLanguage() {
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                el.textContent = t(key);
+            });
+            document.querySelectorAll('[data-i18n-title]').forEach(el => {
+                const key = el.getAttribute('data-i18n-title');
+                el.setAttribute('title', t(key));
+            });
+            document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+                const key = el.getAttribute('data-i18n-placeholder');
+                el.setAttribute('placeholder', t(key));
+            });
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                if (btn.dataset.lang === currentLang) {
+                    btn.classList.add('bg-slate-700', 'text-white', 'ring-1', 'ring-slate-500');
+                    btn.classList.remove('text-slate-400');
+                } else {
+                    btn.classList.remove('bg-slate-700', 'text-white', 'ring-1', 'ring-slate-500');
+                    btn.classList.add('text-slate-400');
+                }
+            });
+        }
+
+        // =========================================================================
+        // ТЁМНАЯ ИНЖЕНЕРНАЯ ПАЛИТРА БЛОКОВ
+        // (Темно-серый / Серый / Яркий серый / Голубой / Жёлтый / Зелёный + RGB)
+        // =========================================================================
+        const COLOR_THEMES = {
+            darkGray:   { bg: '#181e29', border: '#475569', text: '#f1f5f9' },
+            gray:       { bg: '#23262d', border: '#71717a', text: '#f4f4f5' },
+            brightGray: { bg: '#2e3543', border: '#cbd5e1', text: '#ffffff' },
+            cyan:       { bg: '#12283a', border: '#38bdf8', text: '#e0f2fe' },
+            yellow:     { bg: '#2d2610', border: '#facc15', text: '#fef9c3' },
+            green:      { bg: '#122b1d', border: '#4ade80', text: '#dcfce7' },
+            // Совместимость со старыми названиями цветов
+            slate:      { bg: '#181e29', border: '#475569', text: '#f1f5f9' },
+            blue:       { bg: '#12283a', border: '#38bdf8', text: '#e0f2fe' },
+            amber:      { bg: '#2d2610', border: '#facc15', text: '#fef9c3' },
+            orange:     { bg: '#2d2610', border: '#facc15', text: '#fef9c3' },
+            emerald:    { bg: '#122b1d', border: '#4ade80', text: '#dcfce7' },
+            rose:       { bg: '#2e141c', border: '#f43f5e', text: '#ffe4e6' },
+            violet:     { bg: '#221633', border: '#8b5cf6', text: '#ede9fe' }
+        };
+
+        function getNodeTheme(color) {
+            if (COLOR_THEMES[color]) return COLOR_THEMES[color];
+            if (typeof color === 'string' && color.startsWith('#') && color.length === 7) {
+                const r = parseInt(color.slice(1, 3), 16);
+                const g = parseInt(color.slice(3, 5), 16);
+                const b = parseInt(color.slice(5, 7), 16);
+                // Глубокий тёмный фон с оттенком выбранного RGB цвета для контраста с белым текстом
+                const bgR = Math.round(15 + r * 0.16);
+                const bgG = Math.round(19 + g * 0.16);
+                const bgB = Math.round(26 + b * 0.16);
+                return {
+                    bg: `rgb(${bgR}, ${bgG}, ${bgB})`,
+                    border: color,
+                    text: '#f8fafc'
+                };
+            }
+            return COLOR_THEMES.darkGray;
+        }
+
+        let state = {
+            nodes: [],
+            wires: []
+        };
+
+        // История для Undo / Redo
+        let history = [];
+        let historyIndex = -1;
+
+        // Камера (панорамирование и масштаб)
+        let view = {
+            x: 0,
+            y: 0,
+            scale: 1
+        };
+
+        // Выделение и текущие действия
+        let selectedNodeId = null;
+        let selectedWireId = null;
+        let editingNodeId = null;
+
+        let isPanning = false;
+        let isSpacePressed = false;
+        let panStart = { x: 0, y: 0 };
+
+        let draggingNodeId = null;
+        let dragOffset = { x: 0, y: 0 };
+        let dragMoved = false;
+
+        let paletteDraggingShape = null;
+
+        let connectingFrom = null; // { nodeId }
+        let tempMouseWorld = { x: 0, y: 0 };
+
+        // Позиция курсора и координаты спавна для меню по клавише A
+        let lastMouseScreen = { x: window.innerWidth / 2, y: window.innerHeight / 2 };
+        let quickAddSpawnWorld = { x: 0, y: 0 };
+
+        // DOM элементы
+        const canvasContainer = document.getElementById('canvasContainer');
+        const gridCanvas = document.getElementById('gridCanvas');
+        const gridCtx = gridCanvas.getContext('2d');
+        const worldLayer = document.getElementById('worldLayer');
+        const nodesLayer = document.getElementById('nodesLayer');
+        const wiresGroup = document.getElementById('wiresGroup');
+        const tempWire = document.getElementById('tempWire');
+        const paletteGhost = document.getElementById('paletteGhost');
+        const quickAddMenu = document.getElementById('quickAddMenu');
+        const nodeInspector = document.getElementById('nodeInspector');
+        const wireInspector = document.getElementById('wireInspector');
+        const zoomLabel = document.getElementById('zoomLabel');
+
+        // =========================================================================
+        // ИНИЦИАЛИЗАЦИЯ И СТАРТОВЫЙ ПРЕСЕТ (АНГЛИЙСКИЙ, СЕРЫЕ ОТТЕНКИ)
+        // =========================================================================
+        function init() {
+            document.documentElement.lang = currentLang;
+            applyLanguage();
+            resizeGridCanvas();
+            window.addEventListener('resize', () => {
+                resizeGridCanvas();
+                drawGrid();
+            });
+
+            const saved = localStorage.getItem('logic_planner_v2_state');
+            if (saved) {
+                try {
+                    const parsed = JSON.parse(saved);
+                    if (parsed && Array.isArray(parsed.nodes) && Array.isArray(parsed.wires)) {
+                        state = parsed;
+                    }
+                } catch (e) {
+                    console.error('Error loading saved state:', e);
+                }
+            }
+
+            if (state.nodes.length === 0) {
+                state.nodes = [
+                    { id: 'n1', x: 130, y: 185, w: 168, h: 68, shape: 'pill', color: 'brightGray', text: 'Button Press' },
+                    { id: 'n2', x: 380, y: 157, w: 154, h: 124, shape: 'diamond', color: 'gray', text: 'Condition:\nReady?' },
+                    { id: 'n3', x: 630, y: 105, w: 176, h: 72, shape: 'rect', color: 'darkGray', text: 'Trigger Impulse' },
+                    { id: 'n4', x: 655, y: 245, w: 124, h: 124, shape: 'circle', color: 'gray', text: 'Reset\nMemory' }
+                ];
+                state.wires = [
+                    { id: 'w1', from: 'n1', to: 'n2', label: 'Signal' },
+                    { id: 'w2', from: 'n2', to: 'n3', label: 'Yes (1)' },
+                    { id: 'w3', from: 'n2', to: 'n4', label: 'No (0)' }
+                ];
+            }
+
+            view.x = Math.max(20, (window.innerWidth - 900) / 2);
+            view.y = Math.max(40, (window.innerHeight - 480) / 2);
+
+            pushHistory(false);
+            updateTransform();
+            renderAll();
+        }
+
+        // =========================================================================
+        // ИСТОРИЯ (UNDO / REDO) И АВТОСОХРАНЕНИЕ
+        // =========================================================================
+        function pushHistory(saveToStorage = true) {
+            const snapshot = JSON.stringify(state);
+            if (historyIndex >= 0 && history[historyIndex] === snapshot) return;
+
+            history = history.slice(0, historyIndex + 1);
+            history.push(snapshot);
+            if (history.length > 50) history.shift();
+            else historyIndex++;
+
+            updateHistoryButtons();
+            if (saveToStorage) {
+                localStorage.setItem('logic_planner_v2_state', snapshot);
+            }
+        }
+
+        function undo() {
+            if (historyIndex > 0) {
+                historyIndex--;
+                state = JSON.parse(history[historyIndex]);
+                clearSelection();
+                renderAll();
+                updateHistoryButtons();
+                localStorage.setItem('logic_planner_v2_state', history[historyIndex]);
+                showToast(t('toastUndo'));
+            }
+        }
+
+        function redo() {
+            if (historyIndex < history.length - 1) {
+                historyIndex++;
+                state = JSON.parse(history[historyIndex]);
+                clearSelection();
+                renderAll();
+                updateHistoryButtons();
+                localStorage.setItem('logic_planner_v2_state', history[historyIndex]);
+                showToast(t('toastRedo'));
+            }
+        }
+
+        function updateHistoryButtons() {
+            const btnUndo = document.getElementById('btnUndo');
+            const btnRedo = document.getElementById('btnRedo');
+            if (btnUndo) btnUndo.disabled = historyIndex <= 0;
+            if (btnRedo) btnRedo.disabled = historyIndex >= history.length - 1;
+        }
+
+        // =========================================================================
+        // ТЁМНАЯ ИНЖЕНЕРНАЯ СЕТКА И НАВИГАЦИЯ ПО ХОЛСТУ
+        // =========================================================================
+        function resizeGridCanvas() {
+            gridCanvas.width = canvasContainer.clientWidth;
+            gridCanvas.height = canvasContainer.clientHeight;
+        }
+
+        function drawGrid() {
+            const w = gridCanvas.width;
+            const h = gridCanvas.height;
+            gridCtx.clearRect(0, 0, w, h);
+
+            const baseStep = 32;
+            const step = baseStep * view.scale;
+            const majorStep = step * 4;
+
+            if (step > 8) {
+                gridCtx.beginPath();
+                gridCtx.strokeStyle = 'rgba(148, 163, 184, 0.05)';
+                gridCtx.lineWidth = 1;
+
+                const offsetX = view.x % step;
+                const offsetY = view.y % step;
+
+                for (let x = offsetX; x < w; x += step) {
+                    gridCtx.moveTo(x, 0);
+                    gridCtx.lineTo(x, h);
+                }
+                for (let y = offsetY; y < h; y += step) {
+                    gridCtx.moveTo(0, y);
+                    gridCtx.lineTo(w, y);
+                }
+                gridCtx.stroke();
+            }
+
+            gridCtx.beginPath();
+            gridCtx.strokeStyle = 'rgba(148, 163, 184, 0.11)';
+            gridCtx.lineWidth = 1;
+
+            const majorOffsetX = view.x % majorStep;
+            const majorOffsetY = view.y % majorStep;
+
+            for (let x = majorOffsetX; x < w; x += majorStep) {
+                gridCtx.moveTo(x, 0);
+                gridCtx.lineTo(x, h);
+            }
+            for (let y = majorOffsetY; y < h; y += majorStep) {
+                gridCtx.moveTo(0, y);
+                gridCtx.lineTo(w, y);
+            }
+            gridCtx.stroke();
+        }
+
+        function updateTransform() {
+            worldLayer.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.scale})`;
+            zoomLabel.textContent = `${Math.round(view.scale * 100)}%`;
+            drawGrid();
+        }
+
+        function screenToWorld(clientX, clientY) {
+            const rect = canvasContainer.getBoundingClientRect();
+            return {
+                x: (clientX - rect.left - view.x) / view.scale,
+                y: (clientY - rect.top - view.y) / view.scale
+            };
+        }
+
+        function zoomBy(delta, centerX = canvasContainer.clientWidth / 2, centerY = canvasContainer.clientHeight / 2) {
+            const oldScale = view.scale;
+            const newScale = Math.min(2.5, Math.max(0.25, oldScale + delta));
+            if (newScale === oldScale) return;
+
+            view.x = centerX - (centerX - view.x) * (newScale / oldScale);
+            view.y = centerY - (centerY - view.y) * (newScale / oldScale);
+            view.scale = newScale;
+            updateTransform();
+        }
+
+        function resetView() {
+            view.scale = 1;
+            view.x = 60;
+            view.y = 80;
+            updateTransform();
+        }
+
+        canvasContainer.addEventListener('wheel', (e) => {
+            e.preventDefault();
+            const rect = canvasContainer.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const mouseY = e.clientY - rect.top;
+            const delta = e.deltaY < 0 ? 0.1 : -0.1;
+            zoomBy(delta, mouseX, mouseY);
+        }, { passive: false });
+
+        canvasContainer.addEventListener('mousedown', (e) => {
+            closeQuickAddMenu();
+            // Средняя кнопка мыши, Space+ЛКМ или перетаскивание фона ЛКМ
+            if (e.button === 1 || isSpacePressed || (e.button === 0 && (e.target === canvasContainer || e.target === gridCanvas || e.target === worldLayer))) {
+                if (editingNodeId) finishEditingText();
+                if (!isSpacePressed && e.button === 0) clearSelection();
+                isPanning = true;
+                panStart = { x: e.clientX - view.x, y: e.clientY - view.y };
+            }
+        });
+
+        // Перетаскивание фигуры из верхней панели на холст
+        function startPaletteDrag(e, shape) {
+            if (e.button !== 0) return;
+            e.preventDefault();
+            e.stopPropagation();
+
+            paletteDraggingShape = shape;
+            const dims = getShapeDefaults(shape);
+            const theme = getNodeTheme(dims.color);
+
+            paletteGhost.style.width = `${dims.w * view.scale}px`;
+            paletteGhost.style.height = `${dims.h * view.scale}px`;
+            paletteGhost.style.left = `${e.clientX}px`;
+            paletteGhost.style.top = `${e.clientY}px`;
+            paletteGhost.innerHTML = `
+                <svg class="w-full h-full overflow-visible" viewBox="0 0 ${dims.w} ${dims.h}" style="filter: drop-shadow(0 10px 20px rgba(0,0,0,0.75));">
+                    ${buildShapeSvgMarkup(shape, dims.w, dims.h, theme.bg, theme.border, 2.5)}
+                </svg>
+            `;
+            paletteGhost.classList.remove('hidden');
+        }
+
+        window.addEventListener('mousemove', (e) => {
+            lastMouseScreen = { x: e.clientX, y: e.clientY };
+
+            if (paletteDraggingShape) {
+                paletteGhost.style.left = `${e.clientX}px`;
+                paletteGhost.style.top = `${e.clientY}px`;
+                return;
+            }
+
+            if (isPanning) {
+                view.x = e.clientX - panStart.x;
+                view.y = e.clientY - panStart.y;
+                updateTransform();
+                return;
+            }
+
+            if (draggingNodeId) {
+                const worldPos = screenToWorld(e.clientX, e.clientY);
+                const node = state.nodes.find(n => n.id === draggingNodeId);
+                if (node) {
+                    const rawX = worldPos.x - dragOffset.x;
+                    const rawY = worldPos.y - dragOffset.y;
+                    node.x = Math.round(rawX / 8) * 8;
+                    node.y = Math.round(rawY / 8) * 8;
+                    dragMoved = true;
+
+                    const el = document.getElementById(`node-${node.id}`);
+                    if (el) {
+                        el.style.left = `${node.x}px`;
+                        el.style.top = `${node.y}px`;
+                    }
+                    renderWires();
+                }
+                return;
+            }
+
+            if (connectingFrom) {
+                tempMouseWorld = screenToWorld(e.clientX, e.clientY);
+                updateTempWire();
+            }
+        });
+
+        window.addEventListener('mouseup', (e) => {
+            if (paletteDraggingShape) {
+                const shape = paletteDraggingShape;
+                paletteDraggingShape = null;
+                paletteGhost.classList.add('hidden');
+
+                const rect = canvasContainer.getBoundingClientRect();
+                if (
+                    e.clientX >= rect.left &&
+                    e.clientX <= rect.right &&
+                    e.clientY >= rect.top &&
+                    e.clientY <= rect.bottom
+                ) {
+                    const worldPos = screenToWorld(e.clientX, e.clientY);
+                    createNodeAt(shape, worldPos.x, worldPos.y);
+                }
+                return;
+            }
+
+            if (isPanning) {
+                isPanning = false;
+            }
+            if (draggingNodeId) {
+                if (dragMoved) pushHistory();
+                draggingNodeId = null;
+                dragMoved = false;
+            }
+            if (connectingFrom) {
+                connectingFrom = null;
+                tempWire.classList.add('hidden');
+            }
+        });
+
+        canvasContainer.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+        });
+
+        // =========================================================================
+        // МЕНЮ БЫСТРОГО ДОБАВЛЕНИЯ ПО КЛАВИШЕ A (КАК В BLENDER)
+        // =========================================================================
+        function openQuickAddMenu() {
+            const menuWidth = 176;
+            const menuHeight = 175;
+            // Смещаем меню так, чтобы первый пункт («Квадрат») оказался прямо под курсором
+            const offsetX = 56;
+            const offsetY = 46;
+            const posX = Math.min(window.innerWidth - menuWidth - 12, Math.max(12, lastMouseScreen.x - offsetX));
+            const posY = Math.min(window.innerHeight - menuHeight - 12, Math.max(12, lastMouseScreen.y - offsetY));
+
+            quickAddMenu.style.left = `${posX}px`;
+            quickAddMenu.style.top = `${posY}px`;
+            quickAddMenu.classList.remove('hidden');
+
+            const rect = quickAddMenu.getBoundingClientRect();
+            quickAddSpawnWorld = screenToWorld(rect.left + rect.width / 2, rect.top + rect.height / 2);
+        }
+
+        function closeQuickAddMenu() {
+            if (!quickAddMenu.classList.contains('hidden')) {
+                quickAddMenu.classList.add('hidden');
+            }
+        }
+
+        function addFromQuickMenu(shape) {
+            createNodeAt(shape, quickAddSpawnWorld.x, quickAddSpawnWorld.y);
+            closeQuickAddMenu();
+        }
+
+        // =========================================================================
+        // УПРАВЛЕНИЕ БЛОКАМИ (NODES)
+        // =========================================================================
+        function generateId(prefix) {
+            return prefix + '_' + Math.random().toString(36).substr(2, 7);
+        }
+
+        function getShapeDefaults(shape) {
+            if (shape === 'diamond') {
+                return { w: 148, h: 124, color: 'gray', text: t('defaultDiamond') };
+            } else if (shape === 'circle') {
+                return { w: 112, h: 112, color: 'gray', text: t('defaultCircle') };
+            } else if (shape === 'pill') {
+                return { w: 176, h: 68, color: 'brightGray', text: t('defaultPill') };
+            }
+            return { w: 168, h: 72, color: 'darkGray', text: t('defaultRect') };
+        }
+
+        function createNodeAt(shape, centerX, centerY) {
+            const dims = getShapeDefaults(shape);
+            const newNode = {
+                id: generateId('node'),
+                x: Math.round((centerX - dims.w / 2) / 8) * 8,
+                y: Math.round((centerY - dims.h / 2) / 8) * 8,
+                w: dims.w,
+                h: dims.h,
+                shape,
+                color: dims.color,
+                text: dims.text
+            };
+
+            state.nodes.push(newNode);
+            selectNode(newNode.id);
+            renderAll();
+            pushHistory();
+        }
+
+        function selectNode(id) {
+            if (editingNodeId && editingNodeId !== id) {
+                finishEditingText();
+            }
+            selectedNodeId = id;
+            selectedWireId = null;
+            updateInspectors();
+            renderAll();
+        }
+
+        function selectWire(id) {
+            if (editingNodeId) finishEditingText();
+            selectedWireId = id;
+            selectedNodeId = null;
+            updateInspectors();
+            renderAll();
+        }
+
+        function clearSelection() {
+            selectedNodeId = null;
+            selectedWireId = null;
+            updateInspectors();
+            renderAll();
+        }
+
+        function updateInspectors() {
+            if (selectedNodeId) {
+                const node = state.nodes.find(n => n.id === selectedNodeId);
+                if (node) {
+                    nodeInspector.classList.remove('hidden');
+                    wireInspector.classList.add('hidden');
+                    const theme = getNodeTheme(node.color);
+                    const rgbPicker = document.getElementById('rgbColorPicker');
+                    if (rgbPicker) rgbPicker.value = theme.border;
+
+                    document.querySelectorAll('.shape-btn').forEach(btn => {
+                        if (btn.dataset.shape === node.shape) {
+                            btn.classList.add('bg-slate-700', 'border-slate-400', 'text-white');
+                        } else {
+                            btn.classList.remove('bg-slate-700', 'border-slate-400', 'text-white');
+                        }
+                    });
+                    return;
+                }
+            }
+
+            if (selectedWireId) {
+                const wire = state.wires.find(w => w.id === selectedWireId);
+                if (wire) {
+                    wireInspector.classList.remove('hidden');
+                    nodeInspector.classList.add('hidden');
+                    document.getElementById('wireLabelInput').value = wire.label || '';
+                    return;
+                }
+            }
+
+            nodeInspector.classList.add('hidden');
+            wireInspector.classList.add('hidden');
+        }
+
+        function changeSelectedShape(newShape) {
+            if (!selectedNodeId) return;
+            const node = state.nodes.find(n => n.id === selectedNodeId);
+            if (!node || node.shape === newShape) return;
+
+            const cx = node.x + node.w / 2;
+            const cy = node.y + node.h / 2;
+
+            node.shape = newShape;
+            if (newShape === 'circle') {
+                node.w = 116;
+                node.h = 116;
+            } else if (newShape === 'diamond') {
+                node.w = 152;
+                node.h = 126;
+            } else if (newShape === 'pill') {
+                node.w = 176;
+                node.h = 68;
+            } else {
+                node.w = 168;
+                node.h = 74;
+            }
+
+            node.x = Math.round((cx - node.w / 2) / 8) * 8;
+            node.y = Math.round((cy - node.h / 2) / 8) * 8;
+
+            updateInspectors();
+            renderAll();
+            pushHistory();
+        }
+
+        function changeSelectedColor(newColor) {
+            if (!selectedNodeId) return;
+            const node = state.nodes.find(n => n.id === selectedNodeId);
+            if (!node) return;
+            node.color = newColor;
+            updateInspectors();
+            renderAll();
+            pushHistory();
+        }
+
+        function changeSelectedCustomColor(hexColor) {
+            if (!selectedNodeId) return;
+            const node = state.nodes.find(n => n.id === selectedNodeId);
+            if (!node) return;
+            node.color = hexColor;
+            renderAll();
+        }
+
+        function duplicateSelectedNode() {
+            if (!selectedNodeId) return;
+            const orig = state.nodes.find(n => n.id === selectedNodeId);
+            if (!orig) return;
+
+            const copy = {
+                ...orig,
+                id: generateId('node'),
+                x: orig.x + 32,
+                y: orig.y + 32
+            };
+            state.nodes.push(copy);
+            selectNode(copy.id);
+            pushHistory();
+            showToast(t('toastDuplicated'));
+        }
+
+        function deleteSelected() {
+            if (selectedNodeId) {
+                state.nodes = state.nodes.filter(n => n.id !== selectedNodeId);
+                state.wires = state.wires.filter(w => w.from !== selectedNodeId && w.to !== selectedNodeId);
+                selectedNodeId = null;
+                updateInspectors();
+                renderAll();
+                pushHistory();
+                showToast(t('toastBlockDeleted'));
+            } else if (selectedWireId) {
+                state.wires = state.wires.filter(w => w.id !== selectedWireId);
+                selectedWireId = null;
+                updateInspectors();
+                renderAll();
+                pushHistory();
+                showToast(t('toastWireDeleted'));
+            }
+        }
+
+        function startEditingNodeText(nodeId) {
+            editingNodeId = nodeId;
+            renderNodes();
+            const textarea = document.getElementById(`edit-input-${nodeId}`);
+            if (textarea) {
+                textarea.focus();
+                textarea.select();
+            }
+        }
+
+        function editSelectedNodeText() {
+            if (selectedNodeId) startEditingNodeText(selectedNodeId);
+        }
+
+        function finishEditingText() {
+            if (!editingNodeId) return;
+            const node = state.nodes.find(n => n.id === editingNodeId);
+            const textarea = document.getElementById(`edit-input-${editingNodeId}`);
+            if (node && textarea) {
+                const newVal = textarea.value.trim();
+                node.text = newVal || t('fallbackBlock');
+            }
+            editingNodeId = null;
+            renderAll();
+            pushHistory();
+        }
+
+        // =========================================================================
+        // ОТРИСОВКА БЛОКОВ (NODES)
+        // =========================================================================
+        function buildShapeSvgMarkup(shape, w, h, fill, strokeColor, strokeWidth) {
+            if (shape === 'rect') {
+                return `<rect x="2" y="2" width="${w - 4}" height="${h - 4}" rx="10" fill="${fill}" stroke="${strokeColor}" stroke-width="${strokeWidth}"/>`;
+            } else if (shape === 'pill') {
+                const r = Math.min(w, h) / 2 - 2;
+                return `<rect x="2" y="2" width="${w - 4}" height="${h - 4}" rx="${r}" fill="${fill}" stroke="${strokeColor}" stroke-width="${strokeWidth}"/>`;
+            } else if (shape === 'circle') {
+                const cx = w / 2, cy = h / 2, r = Math.min(cx, cy) - 2;
+                return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" stroke="${strokeColor}" stroke-width="${strokeWidth}"/>`;
+            } else if (shape === 'diamond') {
+                const cx = w / 2, cy = h / 2;
+                const pts = `${cx},3 ${w - 3},${cy} ${cx},${h - 3} 3,${cy}`;
+                return `<polygon points="${pts}" stroke-linejoin="round" fill="${fill}" stroke="${strokeColor}" stroke-width="${strokeWidth}"/>`;
+            }
+            return '';
+        }
+
+        function renderNodes() {
+            nodesLayer.innerHTML = '';
+
+            state.nodes.forEach(node => {
+                const theme = getNodeTheme(node.color);
+                const isSelected = node.id === selectedNodeId;
+                const isEditing = node.id === editingNodeId;
+
+                const wrapper = document.createElement('div');
+                wrapper.id = `node-${node.id}`;
+                wrapper.className = 'node-wrapper absolute group select-none';
+                wrapper.style.left = `${node.x}px`;
+                wrapper.style.top = `${node.y}px`;
+                wrapper.style.width = `${node.w}px`;
+                wrapper.style.height = `${node.h}px`;
+
+                // При выделении контур светится цветом самого блока
+                const strokeColor = theme.border;
+                const strokeWidth = isSelected ? 3.2 : 2;
+                const filterGlow = isSelected
+                    ? `drop-shadow(0 0 14px ${theme.border}) drop-shadow(0 0 5px ${theme.border})`
+                    : `drop-shadow(0 8px 16px rgba(0, 0, 0, 0.55))`;
+                const shapeSvg = buildShapeSvgMarkup(node.shape, node.w, node.h, theme.bg, strokeColor, strokeWidth);
+
+                const paddingClass = node.shape === 'diamond' ? 'px-7 py-4' : 'px-3.5 py-2';
+                let contentHtml = '';
+                if (isEditing) {
+                    contentHtml = `<textarea id="edit-input-${node.id}" class="w-full h-full bg-transparent text-center resize-none outline-none text-xs font-medium leading-snug p-0 m-0" style="color: ${theme.text};" onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); finishEditingText(); }" onblur="finishEditingText()">${escapeHtml(node.text)}</textarea>`;
+                } else {
+                    contentHtml = `<div class="w-full flex flex-col items-center justify-center text-center text-xs font-medium leading-snug whitespace-pre-wrap break-words pointer-events-none" style="color: ${theme.text};">${escapeHtml(node.text)}</div>`;
+                }
+
+                wrapper.innerHTML = `
+                    <svg class="absolute inset-0 w-full h-full pointer-events-none overflow-visible" style="filter: ${filterGlow};">
+                        ${shapeSvg}
+                    </svg>
+                    <div class="relative w-full h-full ${paddingClass} flex items-center justify-center">
+                        ${contentHtml}
+                    </div>
+                `;
+
+                wrapper.addEventListener('contextmenu', (e) => {
+                    e.preventDefault();
+                });
+
+                wrapper.addEventListener('mousedown', (e) => {
+                    if (isEditing) return;
+                    e.stopPropagation();
+
+                    if (e.button === 2) {
+                        connectingFrom = { nodeId: node.id };
+                        tempMouseWorld = getNodeCenter(node);
+                        tempWire.classList.remove('hidden');
+                        updateTempWire();
+                        return;
+                    }
+
+                    if (e.button !== 0 || isSpacePressed) return;
+
+                    selectNode(node.id);
+                    draggingNodeId = node.id;
+                    dragMoved = false;
+                    const worldPos = screenToWorld(e.clientX, e.clientY);
+                    dragOffset = {
+                        x: worldPos.x - node.x,
+                        y: worldPos.y - node.y
+                    };
+                });
+
+                wrapper.addEventListener('mouseup', (e) => {
+                    if (e.button === 2 && connectingFrom) {
+                        e.stopPropagation();
+                        if (connectingFrom.nodeId !== node.id) {
+                            toggleWire(connectingFrom.nodeId, node.id);
+                        }
+                        connectingFrom = null;
+                        tempWire.classList.add('hidden');
+                    }
+                });
+
+                wrapper.addEventListener('dblclick', (e) => {
+                    e.stopPropagation();
+                    startEditingNodeText(node.id);
+                });
+
+                nodesLayer.appendChild(wrapper);
+            });
+        }
+
+        // =========================================================================
+        // СОЕДИНЕНИЯ / ПРОВОДА (БЕЛЫЕ, В ЦЕНТР, СКРЫТЫЕ ПОД БЛОКАМИ)
+        // =========================================================================
+        function getNodeCenter(node) {
+            return {
+                x: node.x + node.w / 2,
+                y: node.y + node.h / 2
+            };
+        }
+
+        function updateTempWire() {
+            if (!connectingFrom) return;
+            const fromNode = state.nodes.find(n => n.id === connectingFrom.nodeId);
+            if (!fromNode) return;
+            const p1 = getNodeCenter(fromNode);
+            tempWire.setAttribute('x1', p1.x);
+            tempWire.setAttribute('y1', p1.y);
+            tempWire.setAttribute('x2', tempMouseWorld.x);
+            tempWire.setAttribute('y2', tempMouseWorld.y);
+        }
+
+        function toggleWire(fromId, toId) {
+            if (fromId === toId) return;
+
+            const existingIndex = state.wires.findIndex(w =>
+                (w.from === fromId && w.to === toId) ||
+                (w.from === toId && w.to === fromId)
+            );
+
+            if (existingIndex !== -1) {
+                const removedWire = state.wires[existingIndex];
+                state.wires.splice(existingIndex, 1);
+                if (selectedWireId === removedWire.id) {
+                    selectedWireId = null;
+                    updateInspectors();
+                }
+                renderAll();
+                pushHistory();
+                showToast(t('toastWireDeleted'));
+                return;
+            }
+
+            const newWire = {
+                id: generateId('wire'),
+                from: fromId,
+                to: toId,
+                label: ''
+            };
+
+            state.wires.push(newWire);
+            selectWire(newWire.id);
+            pushHistory();
+        }
+
+        function updateSelectedWireLabel(val) {
+            if (!selectedWireId) return;
+            const wire = state.wires.find(w => w.id === selectedWireId);
+            if (wire) {
+                wire.label = val;
+                renderWires();
+                pushHistory();
+            }
+        }
+
+        function renderWires() {
+            wiresGroup.innerHTML = '';
+
+            const pairGroups = {};
+            state.wires.forEach(wire => {
+                const key = [wire.from, wire.to].sort().join('::');
+                if (!pairGroups[key]) pairGroups[key] = [];
+                pairGroups[key].push(wire);
+            });
+
+            state.wires.forEach(wire => {
+                const fromNode = state.nodes.find(n => n.id === wire.from);
+                const toNode = state.nodes.find(n => n.id === wire.to);
+                if (!fromNode || !toNode) return;
+
+                const p1 = getNodeCenter(fromNode);
+                const p2 = getNodeCenter(toNode);
+
+                const key = [wire.from, wire.to].sort().join('::');
+                const siblings = pairGroups[key];
+                const idx = siblings.indexOf(wire);
+                const total = siblings.length;
+
+                const spread = (idx - (total - 1) / 2) * 18;
+
+                const dx = p2.x - p1.x;
+                const dy = p2.y - p1.y;
+                const len = Math.hypot(dx, dy) || 1;
+                const sign = wire.from < wire.to ? 1 : -1;
+                const nx = (-dy / len) * sign;
+                const ny = (dx / len) * sign;
+
+                const ctrlX = (p1.x + p2.x) / 2 + nx * spread;
+                const ctrlY = (p1.y + p2.y) / 2 + ny * spread;
+
+                const midX = 0.25 * p1.x + 0.5 * ctrlX + 0.25 * p2.x;
+                const midY = 0.25 * p1.y + 0.5 * ctrlY + 0.25 * p2.y;
+
+                const d = spread === 0
+                    ? `M ${p1.x} ${p1.y} L ${p2.x} ${p2.y}`
+                    : `M ${p1.x} ${p1.y} Q ${ctrlX} ${ctrlY} ${p2.x} ${p2.y}`;
+
+                const isSelected = wire.id === selectedWireId;
+                const strokeColor = isSelected ? '#38bdf8' : '#ffffff';
+
+                const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+
+                const hitPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                hitPath.setAttribute('d', d);
+                hitPath.setAttribute('fill', 'none');
+                hitPath.setAttribute('stroke', 'transparent');
+                hitPath.setAttribute('stroke-width', '16');
+                hitPath.style.cursor = 'pointer';
+                hitPath.style.pointerEvents = 'stroke';
+                hitPath.addEventListener('mousedown', (e) => {
+                    e.stopPropagation();
+                    selectWire(wire.id);
+                });
+
+                const visiblePath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                visiblePath.setAttribute('d', d);
+                visiblePath.setAttribute('fill', 'none');
+                visiblePath.setAttribute('stroke', strokeColor);
+                visiblePath.setAttribute('stroke-width', isSelected ? '3' : '2');
+                visiblePath.setAttribute('stroke-linecap', 'round');
+                visiblePath.style.pointerEvents = 'none';
+
+                g.appendChild(hitPath);
+                g.appendChild(visiblePath);
+
+                if (wire.label && wire.label.trim() !== '') {
+                    const labelText = wire.label.trim();
+                    const boxWidth = Math.max(42, labelText.length * 7.2 + 16);
+                    const boxHeight = 22;
+
+                    const badgeBg = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                    badgeBg.setAttribute('x', midX - boxWidth / 2);
+                    badgeBg.setAttribute('y', midY - boxHeight / 2);
+                    badgeBg.setAttribute('width', boxWidth);
+                    badgeBg.setAttribute('height', boxHeight);
+                    badgeBg.setAttribute('rx', '6');
+                    badgeBg.setAttribute('fill', '#151a23');
+                    badgeBg.setAttribute('stroke', isSelected ? '#38bdf8' : '#94a3b8');
+                    badgeBg.setAttribute('stroke-width', '1.2');
+                    badgeBg.style.cursor = 'pointer';
+                    badgeBg.style.pointerEvents = 'all';
+                    badgeBg.addEventListener('mousedown', (e) => {
+                        e.stopPropagation();
+                        selectWire(wire.id);
+                    });
+
+                    const textEl = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                    textEl.setAttribute('x', midX);
+                    textEl.setAttribute('y', midY + 3.5);
+                    textEl.setAttribute('text-anchor', 'middle');
+                    textEl.setAttribute('fill', isSelected ? '#7dd3fc' : '#f1f5f9');
+                    textEl.setAttribute('font-size', '11');
+                    textEl.setAttribute('font-family', 'Inter, sans-serif');
+                    textEl.setAttribute('font-weight', '600');
+                    textEl.style.pointerEvents = 'none';
+                    textEl.textContent = labelText;
+
+                    g.appendChild(badgeBg);
+                    g.appendChild(textEl);
+                }
+
+                wiresGroup.appendChild(g);
+            });
+        }
+
+        function renderAll() {
+            renderNodes();
+            renderWires();
+        }
+
+        // =========================================================================
+        // ЭКСПОРТ / ИМПОРТ JSON И ОЧИСТКА ХОЛСТА
+        // =========================================================================
+        function exportJSON() {
+            const dataStr = JSON.stringify(state, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `logic-planner-${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast(t('toastSaved'));
+        }
+
+        function importJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (parsed && Array.isArray(parsed.nodes) && Array.isArray(parsed.wires)) {
+                        state = parsed;
+                        clearSelection();
+                        renderAll();
+                        pushHistory();
+                        showToast(t('toastLoaded'));
+                    } else {
+                        showToast(t('toastInvalidFile'));
+                    }
+                } catch (err) {
+                    showToast(t('toastJsonError'));
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        function openClearModal() {
+            document.getElementById('clearModal').classList.remove('hidden');
+        }
+
+        function closeClearModal() {
+            document.getElementById('clearModal').classList.add('hidden');
+        }
+
+        function confirmClearCanvas() {
+            state = { nodes: [], wires: [] };
+            clearSelection();
+            renderAll();
+            pushHistory();
+            closeClearModal();
+            showToast(t('toastCleared'));
+        }
+
+        // =========================================================================
+        // ГОРЯЧИЕ КЛАВИШИ И УТИЛИТЫ
+        // =========================================================================
+        window.addEventListener('keydown', (e) => {
+            const tag = document.activeElement.tagName.toLowerCase();
+            if (tag === 'input' || tag === 'textarea') return;
+
+            if (e.code === 'Space') {
+                isSpacePressed = true;
+            } else if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.code === 'KeyA' || e.key.toLowerCase() === 'a' || e.key.toLowerCase() === 'ф')) {
+                e.preventDefault();
+                openQuickAddMenu();
+            } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+                e.preventDefault();
+                if (e.shiftKey) redo();
+                else undo();
+            } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+                e.preventDefault();
+                redo();
+            } else if (e.key === 'Delete' || e.key === 'Backspace') {
+                if (selectedNodeId || selectedWireId) {
+                    e.preventDefault();
+                    deleteSelected();
+                }
+            } else if (e.key === 'Escape') {
+                closeQuickAddMenu();
+                clearSelection();
+                closeClearModal();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'Space') {
+                isSpacePressed = false;
+            }
+        });
+
+        let toastTimer = null;
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.add('opacity-0');
+            }, 2200);
+        }
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
