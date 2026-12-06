@@ -3065,10 +3065,12 @@
         }
 
         function renderWires() {
-            wiresGroup.innerHTML = '';
+    wiresGroup.innerHTML = '';
+    const arrowsLayer = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    arrowsLayer.style.pointerEvents = 'none';
 
-            const pairGroups = {};
-            state.wires.forEach(wire => {
+    const pairGroups = {};
+    state.wires.forEach(wire => {
                 const key = [wire.from, wire.to].sort().join('::');
                 if (!pairGroups[key]) pairGroups[key] = [];
                 pairGroups[key].push(wire);
@@ -3155,8 +3157,8 @@
                 if (tangLen > 2) {
                     const ux = tangX / tangLen;
                     const uy = tangY / tangLen;
-                    const arrowLen = 10;
-                    const arrowHalfW = 4.6;
+                    const arrowLen = 13;
+                    const arrowHalfW = 6.2;
                     const bx = tip.x - ux * arrowLen;
                     const by = tip.y - uy * arrowLen;
                     const lx = bx - uy * arrowHalfW;
@@ -3166,9 +3168,12 @@
 
                     const arrowPoly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
                     arrowPoly.setAttribute('points', `${tip.x},${tip.y} ${lx},${ly} ${rx},${ry}`);
-                    arrowPoly.setAttribute('fill', strokeColor);
+                    arrowPoly.setAttribute('fill', isSignalHigh ? '#ffffff' : strokeColor);
+                    arrowPoly.setAttribute('stroke', '#0f131a');
+                    arrowPoly.setAttribute('stroke-width', '1.8');
+                    arrowPoly.setAttribute('stroke-linejoin', 'round');
                     arrowPoly.style.pointerEvents = 'none';
-                    g.appendChild(arrowPoly);
+                    arrowsLayer.appendChild(arrowPoly);
                 }
 
                 if (wire.label && wire.label.trim() !== '') {
@@ -3216,6 +3221,8 @@
 
                 wiresGroup.appendChild(g);
             });
+
+            wiresGroup.appendChild(arrowsLayer);
         }
 
         function renderAll() {
