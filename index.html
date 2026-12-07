@@ -48,27 +48,9 @@
 </head>
 <body class="bg-[#0f131a] text-slate-200 flex flex-col h-screen w-screen overflow-hidden">
 
-    <!-- Top toolbar with spawn menu toggle, language selector, undo/redo, and diagram file actions -->
+    <!-- Top toolbar with undo/redo, diagram file actions, and settings button -->
     <header class="z-30 bg-[#151a23]/95 backdrop-blur-md border-b border-slate-800/90 px-3 py-2 flex items-center justify-between gap-2 shadow-2xl shrink-0">
         <div class="flex flex-wrap items-center gap-1.5">
-            <!-- Spawn menu toggle button -->
-            <button type="button" id="btnToggleSpawnMenu" onclick="toggleSpawnMenu()" data-i18n-title="toggleSpawnMenuTitle" title="Меню спавна" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-sky-900/50 hover:bg-sky-800/60 text-sky-200 text-xs font-medium transition border border-sky-700/70">
-                <i id="spawnMenuIcon" class="fa-solid fa-xmark"></i>
-                <span data-i18n="spawnMenuBtn" class="hidden sm:inline">Меню</span>
-            </button>
-
-            <div class="h-5 w-[1px] bg-slate-800 mx-0.5"></div>
-
-            <div class="flex items-center gap-0.5 px-1.5 py-1 rounded-lg bg-[#0d1117] border border-slate-800/90 text-[11px] font-semibold">
-                <i class="fa-solid fa-globe text-slate-400 text-[10px] mr-1 ml-0.5"></i>
-                <button type="button" onclick="setLanguage('en')" data-lang="en" class="lang-btn px-1.5 py-0.5 rounded text-slate-300 hover:bg-slate-800 transition">EN</button>
-                <button type="button" onclick="setLanguage('ru')" data-lang="ru" class="lang-btn px-1.5 py-0.5 rounded text-slate-300 hover:bg-slate-800 transition">RU</button>
-                <button type="button" onclick="setLanguage('uk')" data-lang="uk" class="lang-btn px-1.5 py-0.5 rounded text-slate-300 hover:bg-slate-800 transition">UK</button>
-                <button type="button" onclick="setLanguage('zh')" data-lang="zh" class="lang-btn px-1.5 py-0.5 rounded text-slate-300 hover:bg-slate-800 transition">ZH</button>
-            </div>
-
-            <div class="h-5 w-[1px] bg-slate-800 mx-0.5"></div>
-
             <button type="button" onclick="undo()" id="btnUndo" data-i18n-title="undoTitle" title="Отменить (Ctrl+Z)" class="p-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-200 disabled:opacity-35 text-xs transition border border-slate-700/70">
                 <i class="fa-solid fa-rotate-left"></i>
             </button>
@@ -89,6 +71,14 @@
             </label>
             <button type="button" onclick="openClearModal()" data-i18n-title="clearTitle" title="Очистить всё поле" class="p-2 rounded-lg bg-slate-800/75 hover:bg-slate-700/80 text-slate-200 text-xs transition border border-slate-700/70">
                 <i class="fa-solid fa-trash-can text-slate-300"></i>
+            </button>
+
+            <div class="h-5 w-[1px] bg-slate-800 mx-0.5"></div>
+
+            <!-- Settings button -->
+            <button type="button" onclick="openSettingsModal()" data-i18n-title="settingsTitle" title="Настройки" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-slate-200 text-xs font-medium transition border border-slate-700/70">
+                <i class="fa-solid fa-gear text-slate-300"></i>
+                <span data-i18n="settingsBtn" class="hidden sm:inline">Настройки</span>
             </button>
         </div>
     </header>
@@ -172,7 +162,11 @@
 
             <div id="logicParamGroup" class="hidden flex items-center gap-2">
                 <span id="logicParamLabel" class="text-[11px] font-semibold text-cyan-300">Параметр:</span>
-                <input type="text" id="logicParamInput" oninput="updateSelectedLogicParam(this.value)" onchange="pushHistory()" class="bg-[#0d1117] border border-slate-700 focus:border-cyan-400 rounded-lg px-2.5 py-1 text-xs font-mono-tech text-slate-100 outline-none w-32">
+                <input type="text" id="logicParamInput" oninput="updateSelectedLogicParam(this.value)" onchange="pushHistory()" class="bg-[#0d1117] border border-slate-700 focus:border-cyan-400 rounded-lg px-2.5 py-1 text-xs font-mono-tech text-slate-100 outline-none w-28">
+                <div id="buttonPulseModeToggle" class="hidden flex items-center gap-1 bg-[#0d1117] p-0.5 rounded-lg border border-slate-700">
+                    <button type="button" onclick="setButtonPulseMode('ticks')" data-btn-mode="ticks" data-i18n="btnModeTicks" class="btn-pulse-mode-btn px-2 py-0.5 rounded text-[10px] font-semibold transition">Тики</button>
+                    <button type="button" onclick="setButtonPulseMode('hold')" data-btn-mode="hold" data-i18n="btnModeHold" class="btn-pulse-mode-btn px-2 py-0.5 rounded text-[10px] font-semibold transition">Удержание</button>
+                </div>
             </div>
         </div>
     </div>
@@ -217,73 +211,80 @@
         </button>
     </div>
 
-    <!-- Main workspace with collapsible left object palette and node-and-wire canvas -->
+    <!-- Main workspace with resizable left object palette and node-and-wire canvas -->
     <div class="flex flex-1 w-full h-full overflow-hidden relative bg-[#0f131a]">
 
-        <!-- Collapsible left sidebar organized into two classes: Shapes and Logic -->
-        <aside id="leftObjectPalette" onmousedown="event.stopPropagation()" class="z-20 h-full w-48 sm:w-52 shrink-0 bg-[#151a23]/95 backdrop-blur-md border-r border-slate-800/90 p-3 shadow-2xl flex flex-col gap-4 overflow-y-auto transition-all">
-            <!-- Class 1: Shapes / Фигуры -->
-            <div class="flex flex-col gap-2">
-                <div data-i18n="objectsMenuTitle" class="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1.5 pb-1.5 border-b border-slate-800/90 flex items-center justify-between">
-                    <span>Фигуры</span>
-                    <span class="text-[10px] font-mono-tech text-slate-500">01</span>
+        <!-- Resizable left sidebar: supports full width, icon-only compact mode, and full collapse to 0px -->
+        <aside id="leftObjectPalette" onmousedown="event.stopPropagation()" style="width: 204px;" class="relative z-20 h-full shrink-0 bg-[#151a23]/95 backdrop-blur-md border-r border-slate-800/90 shadow-2xl flex flex-col overflow-visible transition-none">
+            <div id="paletteScrollContent" class="flex-1 w-full p-3 flex flex-col gap-4 overflow-y-auto overflow-x-hidden">
+                <!-- Class 1: Shapes / Фигуры -->
+                <div class="flex flex-col gap-2 shrink-0">
+                    <div data-i18n="objectsMenuTitle" class="palette-section-header shrink-0 text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1.5 pb-1.5 border-b border-slate-800/90 flex items-center justify-between">
+                        <span>Фигуры</span>
+                        <span class="text-[10px] font-mono-tech text-slate-500">01</span>
+                    </div>
+
+                    <div onmousedown="startPaletteDrag(event, 'rect')" data-i18n-title="dragTitle" title="Зажмите ЛКМ и перетащите на поле" class="palette-item shrink-0 cursor-grab active:cursor-grabbing flex items-center gap-2.5 px-3 h-9 rounded-xl bg-slate-800/75 hover:bg-slate-700/80 text-slate-200 text-xs font-medium transition border border-slate-700/70">
+                        <span class="w-3.5 h-3.5 border-2 border-slate-300 rounded-[2px] inline-block shrink-0 pointer-events-none"></span>
+                        <span data-i18n="shapeRect" class="palette-item-label pointer-events-none truncate">Квадрат</span>
+                    </div>
+
+                    <div onmousedown="startPaletteDrag(event, 'pill')" data-i18n-title="dragTitle" title="Зажмите ЛКМ и перетащите на поле" class="palette-item shrink-0 cursor-grab active:cursor-grabbing flex items-center gap-2.5 px-3 h-9 rounded-xl bg-slate-800/75 hover:bg-slate-700/80 text-slate-200 text-xs font-medium transition border border-slate-700/70">
+                        <span class="w-4 h-3.5 border-2 border-slate-300 rounded-full inline-block shrink-0 pointer-events-none"></span>
+                        <span data-i18n="shapePill" class="palette-item-label pointer-events-none truncate">Капсула</span>
+                    </div>
+
+                    <div onmousedown="startPaletteDrag(event, 'diamond')" data-i18n-title="dragTitle" title="Зажмите ЛКМ и перетащите на поле" class="palette-item shrink-0 cursor-grab active:cursor-grabbing flex items-center gap-2.5 px-3 h-9 rounded-xl bg-slate-800/75 hover:bg-slate-700/80 text-slate-200 text-xs font-medium transition border border-slate-700/70">
+                        <span class="w-3 h-3 border-2 border-slate-300 rotate-45 inline-block mx-0.5 shrink-0 pointer-events-none"></span>
+                        <span data-i18n="shapeDiamond" class="palette-item-label pointer-events-none truncate">Ромб</span>
+                    </div>
+
+                    <div onmousedown="startPaletteDrag(event, 'circle')" data-i18n-title="dragTitle" title="Зажмите ЛКМ и перетащите на поле" class="palette-item shrink-0 cursor-grab active:cursor-grabbing flex items-center gap-2.5 px-3 h-9 rounded-xl bg-slate-800/75 hover:bg-slate-700/80 text-slate-200 text-xs font-medium transition border border-slate-700/70">
+                        <span class="w-3.5 h-3.5 border-2 border-slate-300 rounded-full inline-block shrink-0 pointer-events-none"></span>
+                        <span data-i18n="shapeCircle" class="palette-item-label pointer-events-none truncate">Круг</span>
+                    </div>
                 </div>
 
-                <div onmousedown="startPaletteDrag(event, 'rect')" data-i18n-title="dragTitle" title="Зажмите ЛКМ и перетащите на поле" class="palette-item cursor-grab active:cursor-grabbing flex items-center gap-2.5 px-3 py-2 rounded-xl bg-slate-800/75 hover:bg-slate-700/80 text-slate-200 text-xs font-medium transition border border-slate-700/70">
-                    <span class="w-3.5 h-3.5 border-2 border-slate-300 rounded-[2px] inline-block shrink-0 pointer-events-none"></span>
-                    <span data-i18n="shapeRect" class="pointer-events-none truncate">Квадрат</span>
-                </div>
+                <!-- Class 2: Logic / Логика -->
+                <div class="flex flex-col gap-2 shrink-0">
+                    <div data-i18n="logicMenuTitle" class="palette-section-header shrink-0 text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1.5 pb-1.5 border-b border-slate-800/90 flex items-center justify-between">
+                        <span>Логика</span>
+                        <span class="text-[10px] font-mono-tech text-slate-500">02</span>
+                    </div>
 
-                <div onmousedown="startPaletteDrag(event, 'pill')" data-i18n-title="dragTitle" title="Зажмите ЛКМ и перетащите на поле" class="palette-item cursor-grab active:cursor-grabbing flex items-center gap-2.5 px-3 py-2 rounded-xl bg-slate-800/75 hover:bg-slate-700/80 text-slate-200 text-xs font-medium transition border border-slate-700/70">
-                    <span class="w-4 h-3.5 border-2 border-slate-300 rounded-full inline-block shrink-0 pointer-events-none"></span>
-                    <span data-i18n="shapePill" class="pointer-events-none truncate">Капсула</span>
-                </div>
+                    <div onmousedown="startPaletteDrag(event, 'logic_button')" data-i18n-title="dragTitle" title="Зажмите ЛКМ и перетащите на поле" class="palette-item shrink-0 cursor-grab active:cursor-grabbing flex items-center gap-2.5 px-3 h-9 rounded-xl bg-slate-800/75 hover:bg-slate-700/80 text-slate-200 text-xs font-medium transition border border-slate-700/70">
+                        <i class="fa-regular fa-circle-dot text-slate-300 w-4 text-center shrink-0 pointer-events-none"></i>
+                        <span data-i18n="logicButton" class="palette-item-label pointer-events-none truncate">Кнопка</span>
+                    </div>
 
-                <div onmousedown="startPaletteDrag(event, 'diamond')" data-i18n-title="dragTitle" title="Зажмите ЛКМ и перетащите на поле" class="palette-item cursor-grab active:cursor-grabbing flex items-center gap-2.5 px-3 py-2 rounded-xl bg-slate-800/75 hover:bg-slate-700/80 text-slate-200 text-xs font-medium transition border border-slate-700/70">
-                    <span class="w-3 h-3 border-2 border-slate-300 rotate-45 inline-block mx-0.5 shrink-0 pointer-events-none"></span>
-                    <span data-i18n="shapeDiamond" class="pointer-events-none truncate">Ромб</span>
-                </div>
+                    <div onmousedown="startPaletteDrag(event, 'logic_toggle')" data-i18n-title="dragTitle" title="Зажмите ЛКМ и перетащите на поле" class="palette-item shrink-0 cursor-grab active:cursor-grabbing flex items-center gap-2.5 px-3 h-9 rounded-xl bg-slate-800/75 hover:bg-slate-700/80 text-slate-200 text-xs font-medium transition border border-slate-700/70">
+                        <i class="fa-solid fa-toggle-on text-slate-300 w-4 text-center shrink-0 pointer-events-none"></i>
+                        <span data-i18n="logicToggle" class="palette-item-label pointer-events-none truncate">Тумблер</span>
+                    </div>
 
-                <div onmousedown="startPaletteDrag(event, 'circle')" data-i18n-title="dragTitle" title="Зажмите ЛКМ и перетащите на поле" class="palette-item cursor-grab active:cursor-grabbing flex items-center gap-2.5 px-3 py-2 rounded-xl bg-slate-800/75 hover:bg-slate-700/80 text-slate-200 text-xs font-medium transition border border-slate-700/70">
-                    <span class="w-3.5 h-3.5 border-2 border-slate-300 rounded-full inline-block shrink-0 pointer-events-none"></span>
-                    <span data-i18n="shapeCircle" class="pointer-events-none truncate">Круг</span>
+                    <div onmousedown="startPaletteDrag(event, 'logic_timer')" data-i18n-title="dragTitle" title="Зажмите ЛКМ и перетащите на поле" class="palette-item shrink-0 cursor-grab active:cursor-grabbing flex items-center gap-2.5 px-3 h-9 rounded-xl bg-slate-800/75 hover:bg-slate-700/80 text-slate-200 text-xs font-medium transition border border-slate-700/70">
+                        <i class="fa-regular fa-clock text-slate-300 w-4 text-center shrink-0 pointer-events-none"></i>
+                        <span data-i18n="logicTimer" class="palette-item-label pointer-events-none truncate">Таймер</span>
+                    </div>
+
+                    <div onmousedown="startPaletteDrag(event, 'logic_gate')" data-i18n-title="dragTitle" title="Зажмите ЛКМ и перетащите на поле" class="palette-item palette-gate-item shrink-0 cursor-grab active:cursor-grabbing flex items-center justify-between gap-2 px-3 h-9 rounded-xl bg-slate-800/75 hover:bg-slate-700/80 text-slate-200 text-xs font-medium transition border border-slate-700/70">
+                        <span class="flex items-center gap-2 min-w-0 pointer-events-none">
+                            <i class="fa-solid fa-microchip text-slate-300 w-4 text-center shrink-0"></i>
+                            <span data-i18n="logicGate" class="palette-item-label truncate">Лоджик блок</span>
+                        </span>
+                        <span class="palette-item-badge text-[9px] font-mono-tech px-1.5 py-0.5 rounded bg-slate-900/90 text-slate-300 border border-slate-600/70 shrink-0 pointer-events-none">6M</span>
+                    </div>
+
+                    <div onmousedown="startPaletteDrag(event, 'logic_lamp')" data-i18n-title="dragTitle" title="Зажмите ЛКМ и перетащите на поле" class="palette-item shrink-0 cursor-grab active:cursor-grabbing flex items-center gap-2.5 px-3 h-9 rounded-xl bg-slate-800/75 hover:bg-slate-700/80 text-slate-200 text-xs font-medium transition border border-slate-700/70">
+                        <i class="fa-regular fa-lightbulb text-slate-300 w-4 text-center shrink-0 pointer-events-none"></i>
+                        <span data-i18n="logicLamp" class="palette-item-label pointer-events-none truncate">Лампочка</span>
+                    </div>
                 </div>
             </div>
 
-            <!-- Class 2: Logic / Логика -->
-            <div class="flex flex-col gap-2">
-                <div data-i18n="logicMenuTitle" class="text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1.5 pb-1.5 border-b border-slate-800/90 flex items-center justify-between">
-                    <span>Логика</span>
-                    <span class="text-[10px] font-mono-tech text-slate-500">02</span>
-                </div>
-
-                <div onmousedown="startPaletteDrag(event, 'logic_button')" data-i18n-title="dragTitle" title="Зажмите ЛКМ и перетащите на поле" class="palette-item cursor-grab active:cursor-grabbing flex items-center gap-2.5 px-3 py-2 rounded-xl bg-slate-800/75 hover:bg-slate-700/80 text-slate-200 text-xs font-medium transition border border-slate-700/70">
-                    <i class="fa-regular fa-circle-dot text-slate-300 w-4 text-center shrink-0 pointer-events-none"></i>
-                    <span data-i18n="logicButton" class="pointer-events-none truncate">Кнопка</span>
-                </div>
-
-                <div onmousedown="startPaletteDrag(event, 'logic_toggle')" data-i18n-title="dragTitle" title="Зажмите ЛКМ и перетащите на поле" class="palette-item cursor-grab active:cursor-grabbing flex items-center gap-2.5 px-3 py-2 rounded-xl bg-slate-800/75 hover:bg-slate-700/80 text-slate-200 text-xs font-medium transition border border-slate-700/70">
-                    <i class="fa-solid fa-toggle-on text-slate-300 w-4 text-center shrink-0 pointer-events-none"></i>
-                    <span data-i18n="logicToggle" class="pointer-events-none truncate">Тумблер</span>
-                </div>
-
-                <div onmousedown="startPaletteDrag(event, 'logic_timer')" data-i18n-title="dragTitle" title="Зажмите ЛКМ и перетащите на поле" class="palette-item cursor-grab active:cursor-grabbing flex items-center gap-2.5 px-3 py-2 rounded-xl bg-slate-800/75 hover:bg-slate-700/80 text-slate-200 text-xs font-medium transition border border-slate-700/70">
-                    <i class="fa-regular fa-clock text-slate-300 w-4 text-center shrink-0 pointer-events-none"></i>
-                    <span data-i18n="logicTimer" class="pointer-events-none truncate">Таймер</span>
-                </div>
-
-                <div onmousedown="startPaletteDrag(event, 'logic_gate')" data-i18n-title="dragTitle" title="Зажмите ЛКМ и перетащите на поле" class="palette-item cursor-grab active:cursor-grabbing flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-800/75 hover:bg-slate-700/80 text-slate-200 text-xs font-medium transition border border-slate-700/70">
-                    <span class="flex items-center gap-2 min-w-0 pointer-events-none">
-                        <i class="fa-solid fa-microchip text-slate-300 w-4 text-center shrink-0"></i>
-                        <span data-i18n="logicGate" class="truncate">Лоджик блок</span>
-                    </span>
-                    <span class="text-[9px] font-mono-tech px-1.5 py-0.5 rounded bg-slate-900/90 text-slate-300 border border-slate-600/70 shrink-0 pointer-events-none">6M</span>
-                </div>
-
-                <div onmousedown="startPaletteDrag(event, 'logic_lamp')" data-i18n-title="dragTitle" title="Зажмите ЛКМ и перетащите на поле" class="palette-item cursor-grab active:cursor-grabbing flex items-center gap-2.5 px-3 py-2 rounded-xl bg-slate-800/75 hover:bg-slate-700/80 text-slate-200 text-xs font-medium transition border border-slate-700/70">
-                    <i class="fa-regular fa-lightbulb text-slate-300 w-4 text-center shrink-0 pointer-events-none"></i>
-                    <span data-i18n="logicLamp" class="pointer-events-none truncate">Лампочка</span>
-                </div>
+            <!-- Right-edge resize handle (remains accessible even when collapsed to 0px) -->
+            <div id="paletteResizeHandle" onmousedown="startPaletteResize(event)" ontouchstart="startPaletteResizeTouch(event)" title="Изменить ширину меню" class="absolute top-0 -right-2 w-4 h-full cursor-ew-resize hover:bg-sky-400/20 active:bg-sky-400/35 transition flex items-center justify-center group z-30">
+                <span class="w-1 h-12 rounded-full bg-slate-600/90 group-hover:bg-sky-400 transition shadow"></span>
             </div>
         </aside>
 
@@ -299,7 +300,10 @@
 
                 <div id="nodesLayer" class="relative z-10"></div>
 
-                <!-- Floating action button next to selected block (Desktop/Tablet only) -->
+                <!-- Snug bounding box around multi-selected elements -->
+                <div id="multiSelectBoundsBox" class="hidden absolute pointer-events-none z-15 border-2 border-sky-400 rounded-sm bg-sky-400/[0.03]"></div>
+
+                <!-- Floating action button next to selected block or multi-selection group -->
                 <div id="nodeActionButtonsLayer" class="relative z-20 pointer-events-none"></div>
             </div>
 
@@ -361,10 +365,13 @@
                             <button type="button" onclick="changeSelectedLogicMode('NOR')" data-logic-mode="NOR" class="logic-mode-btn px-2 py-0.5 rounded border border-slate-700 bg-slate-800 text-[10px] font-mono-tech font-semibold text-slate-200">NOR</button>
                             <button type="button" onclick="changeSelectedLogicMode('NOT')" data-logic-mode="NOT" class="logic-mode-btn px-2 py-0.5 rounded border border-slate-700 bg-slate-800 text-[10px] font-mono-tech font-semibold text-slate-200">NOT</button>
                         </div>
-
-                        <div id="mobileLogicParamGroup" class="hidden flex items-center gap-1.5">
+                        <div id="mobileLogicParamGroup" class="hidden flex flex-wrap items-center justify-center gap-1.5">
                             <span id="mobileLogicParamLabel" class="text-[10px] font-semibold text-cyan-300"></span>
-                            <input type="text" id="mobileLogicParamInput" oninput="updateSelectedLogicParam(this.value)" onchange="pushHistory()" class="bg-[#0d1117] border border-slate-700 focus:border-cyan-400 rounded-lg px-2 py-0.5 text-[11px] font-mono-tech text-slate-100 outline-none w-24">
+                            <input type="text" id="mobileLogicParamInput" oninput="updateSelectedLogicParam(this.value)" onchange="pushHistory()" class="bg-[#0d1117] border border-slate-700 focus:border-cyan-400 rounded-lg px-2 py-0.5 text-[11px] font-mono-tech text-slate-100 outline-none w-20">
+                            <div id="mobileButtonPulseModeToggle" class="hidden flex items-center gap-1 bg-[#0d1117] p-0.5 rounded-lg border border-slate-700">
+                                <button type="button" onclick="setButtonPulseMode('ticks')" data-btn-mode="ticks" data-i18n="btnModeTicks" class="btn-pulse-mode-btn px-1.5 py-0.5 rounded text-[10px] font-semibold transition">Тики</button>
+                                <button type="button" onclick="setButtonPulseMode('hold')" data-btn-mode="hold" data-i18n="btnModeHold" class="btn-pulse-mode-btn px-1.5 py-0.5 rounded text-[10px] font-semibold transition">Удержание</button>
+                            </div>
                         </div>
                     </div>
 
@@ -469,6 +476,55 @@
         </div>
     </div>
 
+    <!-- Settings modal (Language + Ticks per second 1-100) -->
+    <div id="settingsModal" onclick="if(event.target===this) closeSettingsModal()" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-[#161b24] border border-slate-700 rounded-2xl max-w-md w-full p-5 shadow-2xl flex flex-col gap-4">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-slate-200">
+                        <i class="fa-solid fa-gear text-sm"></i>
+                    </div>
+                    <h3 data-i18n="settingsModalTitle" class="text-base font-bold text-slate-100">Настройки</h3>
+                </div>
+                <button type="button" onclick="closeSettingsModal()" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 transition">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Language selector inside settings -->
+            <div class="flex flex-col gap-2">
+                <label data-i18n="settingsLangLabel" class="text-xs font-semibold text-slate-300">Язык интерфейса</label>
+                <div class="grid grid-cols-4 gap-1.5 bg-[#0d1117] p-1 rounded-xl border border-slate-800">
+                    <button type="button" onclick="setLanguage('en')" data-lang="en" class="lang-btn py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 transition">English</button>
+                    <button type="button" onclick="setLanguage('ru')" data-lang="ru" class="lang-btn py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 transition">Русский</button>
+                    <button type="button" onclick="setLanguage('uk')" data-lang="uk" class="lang-btn py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 transition">Українська</button>
+                    <button type="button" onclick="setLanguage('zh')" data-lang="zh" class="lang-btn py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 transition">中文</button>
+                </div>
+            </div>
+
+            <!-- Global Ticks Per Second (1 - 100) -->
+            <div class="flex flex-col gap-2">
+                <div class="flex items-center justify-between">
+                    <label data-i18n="settingsTpsLabel" class="text-xs font-semibold text-slate-300">Тиков в секунду (TPS)</label>
+                    <span id="settingsTpsBadge" class="text-[11px] font-mono-tech text-sky-300 bg-sky-950/60 border border-sky-700/50 px-2 py-0.5 rounded-md">40 t/s (25 ms)</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <input type="range" id="tpsRangeInput" min="1" max="100" step="1" value="40" oninput="setTicksPerSecond(this.value)" class="flex-1 accent-sky-500 cursor-pointer">
+                    <input type="number" id="tpsNumberInput" min="1" max="100" value="40" oninput="setTicksPerSecond(this.value)" class="w-16 bg-[#0d1117] border border-slate-700 focus:border-sky-400 rounded-lg px-2 py-1 text-xs font-mono-tech text-center text-slate-100 outline-none">
+                </div>
+                <p data-i18n="settingsTpsHint" class="text-[11px] text-slate-400 leading-relaxed">
+                    Используется для расчёта времени таймеров и длительности импульсов кнопок (от 1 до 100 тиков в секунду).
+                </p>
+            </div>
+
+            <div class="flex justify-end pt-2 border-t border-slate-800">
+                <button type="button" onclick="closeSettingsModal()" data-i18n="doneBtn" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-semibold text-white transition">
+                    Готово
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Toast notification banner -->
     <div id="toast" class="fixed bottom-24 md:bottom-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 bg-[#1c222d] border border-slate-700 text-slate-100 text-xs font-medium px-4 py-2 rounded-full shadow-2xl">
         Уведомление
@@ -494,9 +550,19 @@
                 logicGate: 'Лоджик блок',
                 logicLamp: 'Лампочка',
                 logicModeLabel: 'Режим:',
-                logicParamDelay: 'Задержка:',
+                logicParamDelay: 'Тиков:',
                 logicParamState: 'Состояние:',
-                logicParamPulse: 'Импульс:',
+                logicParamPulse: 'Тиков:',
+                btnModeTicks: 'Тики',
+                btnModeHold: 'Удержание',
+                holdBadge: 'УДЕРЖ.',
+                settingsBtn: 'Настройки',
+                settingsTitle: 'Настройки',
+                settingsModalTitle: 'Настройки',
+                settingsLangLabel: 'Язык интерфейса',
+                settingsTpsLabel: 'Тиков в секунду (1 – 100)',
+                settingsTpsHint: 'Используется везде, где нужно время: в таймерах и импульсах кнопок.',
+                doneBtn: 'Готово',
                 undoTitle: 'Отменить (Ctrl+Z)',
                 redoTitle: 'Повторить (Ctrl+Y)',
                 save: 'Сохранить',
@@ -585,9 +651,19 @@
                 logicGate: 'Logic Block',
                 logicLamp: 'Lamp',
                 logicModeLabel: 'Mode:',
-                logicParamDelay: 'Delay:',
+                logicParamDelay: 'Ticks:',
                 logicParamState: 'State:',
-                logicParamPulse: 'Pulse:',
+                logicParamPulse: 'Ticks:',
+                btnModeTicks: 'Ticks',
+                btnModeHold: 'Hold',
+                holdBadge: 'HOLD',
+                settingsBtn: 'Settings',
+                settingsTitle: 'Settings',
+                settingsModalTitle: 'Settings',
+                settingsLangLabel: 'Interface Language',
+                settingsTpsLabel: 'Ticks per second (1 – 100)',
+                settingsTpsHint: 'Used everywhere time is needed: timers and button pulse durations.',
+                doneBtn: 'Done',
                 undoTitle: 'Undo (Ctrl+Z)',
                 redoTitle: 'Redo (Ctrl+Y)',
                 save: 'Save',
@@ -676,9 +752,19 @@
                 logicGate: 'Лоджик блок',
                 logicLamp: 'Лампочка',
                 logicModeLabel: 'Режим:',
-                logicParamDelay: 'Затримка:',
+                logicParamDelay: 'Тіків:',
                 logicParamState: 'Стан:',
-                logicParamPulse: 'Імпульс:',
+                logicParamPulse: 'Тіків:',
+                btnModeTicks: 'Тіки',
+                btnModeHold: 'Утримання',
+                holdBadge: 'УТРИМ.',
+                settingsBtn: 'Налаштування',
+                settingsTitle: 'Налаштування',
+                settingsModalTitle: 'Налаштування',
+                settingsLangLabel: 'Мова інтерфейсу',
+                settingsTpsLabel: 'Тіків за секунду (1 – 100)',
+                settingsTpsHint: 'Використовується всюди, де потрібен час: у таймерах та імпульсах кнопок.',
+                doneBtn: 'Готово',
                 undoTitle: 'Скасувати (Ctrl+Z)',
                 redoTitle: 'Повторити (Ctrl+Y)',
                 save: 'Зберегти',
@@ -767,9 +853,19 @@
                 logicGate: '逻辑模块',
                 logicLamp: '指示灯',
                 logicModeLabel: '模式：',
-                logicParamDelay: '延迟：',
+                logicParamDelay: '刻数：',
                 logicParamState: '状态：',
-                logicParamPulse: '脉冲：',
+                logicParamPulse: '刻数：',
+                btnModeTicks: '刻数',
+                btnModeHold: '按住',
+                holdBadge: '按住',
+                settingsBtn: '设置',
+                settingsTitle: '设置',
+                settingsModalTitle: '设置',
+                settingsLangLabel: '界面语言',
+                settingsTpsLabel: '每秒刻数 (1 – 100)',
+                settingsTpsHint: '用于所有计时器延迟和按钮脉冲持续时间。',
+                doneBtn: '完成',
                 undoTitle: '撤销 (Ctrl+Z)',
                 redoTitle: '重做 (Ctrl+Y)',
                 save: '保存',
@@ -852,12 +948,72 @@
             return (TRANSLATIONS[currentLang] && TRANSLATIONS[currentLang][key]) || TRANSLATIONS.en[key] || key;
         }
 
+        let ticksPerSecond = 40;
+        try {
+            const savedTps = parseInt(localStorage.getItem('logic_planner_v2_tps') || '40', 10);
+            if (Number.isFinite(savedTps) && savedTps >= 1 && savedTps <= 100) {
+                ticksPerSecond = savedTps;
+            }
+        } catch (e) {}
+
+        let spawnDrawerWidth = 204;
+        try {
+            const savedDrawerW = localStorage.getItem('logic_planner_v2_drawer_w');
+            if (savedDrawerW !== null) {
+                const parsedW = parseInt(savedDrawerW, 10);
+                if (Number.isFinite(parsedW) && parsedW >= 0 && parsedW <= 500) {
+                    spawnDrawerWidth = parsedW;
+                }
+            }
+        } catch (e) {}
+
+        function persistSettings() {
+            saveToLocalStorageSafe('logic_planner_v2_lang', currentLang);
+            saveToLocalStorageSafe('logic_planner_v2_tps', String(ticksPerSecond));
+            saveToLocalStorageSafe('logic_planner_v2_drawer_w', String(spawnDrawerWidth));
+            if (hasDesktopBridge() && typeof window.pywebview.api.save_settings === 'function') {
+                window.pywebview.api.save_settings(JSON.stringify({
+                    lang: currentLang,
+                    tps: ticksPerSecond,
+                    drawerWidth: spawnDrawerWidth
+                }));
+            }
+        }
+
+        function setTicksPerSecond(val) {
+            const parsed = Math.min(100, Math.max(1, Math.round(Number(val) || 40)));
+            ticksPerSecond = parsed;
+            persistSettings();
+            syncSettingsUi();
+            renderNodes();
+        }
+
+        function syncSettingsUi() {
+            const rangeEl = document.getElementById('tpsRangeInput');
+            const numEl = document.getElementById('tpsNumberInput');
+            const badgeEl = document.getElementById('settingsTpsBadge');
+            if (rangeEl) rangeEl.value = String(ticksPerSecond);
+            if (numEl) numEl.value = String(ticksPerSecond);
+            if (badgeEl) {
+                const msPerTick = Math.round(1000 / ticksPerSecond);
+                badgeEl.textContent = `${ticksPerSecond} t/s (${msPerTick} ms)`;
+            }
+        }
+
+        function openSettingsModal() {
+            syncSettingsUi();
+            applyLanguage();
+            document.getElementById('settingsModal').classList.remove('hidden');
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settingsModal').classList.add('hidden');
+        }
+
         function setLanguage(lang) {
             if (!TRANSLATIONS[lang]) return;
             currentLang = lang;
-            try {
-                localStorage.setItem('logic_planner_v2_lang', lang);
-            } catch (e) {}
+            persistSettings();
             document.documentElement.lang = lang;
             applyLanguage();
             updateInspectors();
@@ -885,6 +1041,9 @@
                     btn.classList.add('text-slate-400');
                 }
             });
+            if (typeof syncCanvasViewportLayout === 'function') {
+                syncCanvasViewportLayout();
+            }
         }
 
         const COLOR_THEMES = {
@@ -977,20 +1136,18 @@
         let hoveredNodeId = null;
 
         let isSpawnMenuOpen = true;
+        let paletteResizeState = null;
         let isNodeInspectorOpen = false;
         let floatingInspectorPos = null;
         let inspectorDragState = null;
-
         let isPanning = false;
         let panStart = { x: 0, y: 0 };
-
+        let heldButtonNodeId = null;
+        let buttonPulseTimers = {};
         let marqueeState = null;
         let groupDragState = null;
         let resizingState = null;
         let paletteDraggingShape = null;
-
-        let connectingFrom = null;
-        let tempMouseWorld = { x: 0, y: 0 };
 
         let touchWireMode = false;
         let touchWireSourceId = null;
@@ -998,15 +1155,18 @@
         let twoFingerStart = null;
         let touchSingleDrag = null;
         let lastTapInfo = { nodeId: null, time: 0 };
+        let connectingFrom = null;
+        let tempMouseWorld = { x: 0, y: 0 };
 
         const leftObjectPalette = document.getElementById('leftObjectPalette');
-        const spawnMenuIcon = document.getElementById('spawnMenuIcon');
+        const paletteScrollContent = document.getElementById('paletteScrollContent');
         const zoomControlsBar = document.getElementById('zoomControlsBar');
         const canvasContainer = document.getElementById('canvasContainer');
         const gridCanvas = document.getElementById('gridCanvas');
         const gridCtx = gridCanvas.getContext('2d');
         const worldLayer = document.getElementById('worldLayer');
         const nodesLayer = document.getElementById('nodesLayer');
+        const multiSelectBoundsBox = document.getElementById('multiSelectBoundsBox');
         const nodeActionButtonsLayer = document.getElementById('nodeActionButtonsLayer');
         const wiresGroup = document.getElementById('wiresGroup');
         const tempWire = document.getElementById('tempWire');
@@ -1019,84 +1179,6 @@
         function syncPrimarySelection() {
             const arr = Array.from(selectedNodeIds);
             selectedNodeId = arr.length > 0 ? arr[arr.length - 1] : null;
-        }
-
-        function syncCanvasViewportLayout() {
-            if (zoomControlsBar) {
-                if (isSpawnMenuOpen) {
-                    zoomControlsBar.classList.remove('left-4');
-                    zoomControlsBar.classList.add('left-56');
-                } else {
-                    zoomControlsBar.classList.remove('left-56');
-                    zoomControlsBar.classList.add('left-4');
-                }
-            }
-            requestAnimationFrame(() => {
-                resizeGridCanvas();
-                drawGrid();
-                clampFloatingInspectorToViewport();
-            });
-        }
-
-        function toggleSpawnMenu(forceState) {
-            isSpawnMenuOpen = typeof forceState === 'boolean' ? forceState : !isSpawnMenuOpen;
-            if (leftObjectPalette) {
-                if (isSpawnMenuOpen) {
-                    leftObjectPalette.classList.remove('hidden');
-                } else {
-                    leftObjectPalette.classList.add('hidden');
-                }
-            }
-            if (spawnMenuIcon) {
-                spawnMenuIcon.className = isSpawnMenuOpen ? 'fa-solid fa-xmark' : 'fa-solid fa-bars';
-            }
-            syncCanvasViewportLayout();
-        }
-
-        function toggleNodeInspectorPopup(forceState) {
-            if (selectedNodeIds.size === 0) {
-                isNodeInspectorOpen = false;
-                updateInspectors();
-                renderNodeActionButtons();
-                return;
-            }
-            isNodeInspectorOpen = typeof forceState === 'boolean' ? forceState : !isNodeInspectorOpen;
-            if (isNodeInspectorOpen && !floatingInspectorPos) {
-                const approxWidth = Math.min(window.innerWidth * 0.9, 760);
-                floatingInspectorPos = {
-                    x: Math.max(12, Math.round((window.innerWidth - approxWidth) / 2)),
-                    y: 64
-                };
-            }
-            updateInspectors();
-            renderNodeActionButtons();
-        }
-
-        function startInspectorDrag(e) {
-            if (e.button !== 0 || !nodeInspector) return;
-            e.preventDefault();
-            e.stopPropagation();
-            const rect = nodeInspector.getBoundingClientRect();
-            nodeInspector.style.left = `${rect.left}px`;
-            nodeInspector.style.top = `${rect.top}px`;
-            nodeInspector.style.transform = 'none';
-            inspectorDragState = {
-                offsetX: e.clientX - rect.left,
-                offsetY: e.clientY - rect.top
-            };
-        }
-
-        function clampFloatingInspectorToViewport() {
-            if (!floatingInspectorPos || !nodeInspector || nodeInspector.classList.contains('hidden')) return;
-            const rect = nodeInspector.getBoundingClientRect();
-            const pad = 8;
-            const maxX = Math.max(pad, window.innerWidth - rect.width - pad);
-            const maxY = Math.max(56, window.innerHeight - rect.height - pad);
-            floatingInspectorPos.x = Math.min(maxX, Math.max(pad, floatingInspectorPos.x));
-            floatingInspectorPos.y = Math.min(maxY, Math.max(56, floatingInspectorPos.y));
-            nodeInspector.style.left = `${floatingInspectorPos.x}px`;
-            nodeInspector.style.top = `${floatingInspectorPos.y}px`;
-            nodeInspector.style.transform = 'none';
         }
 
         const LOGIC_GATE_MODES = ['AND', 'OR', 'XOR', 'NAND', 'NOR', 'NOT'];
@@ -1131,11 +1213,137 @@
             }
         }
 
-        function parseSecondsParam(paramStr, fallbackSec = 1) {
+        function parseTicksParam(paramStr, fallbackTicks = 40) {
             const match = String(paramStr || '').match(/[\d.]+/);
-            if (!match) return fallbackSec;
-            const val = parseFloat(match[0]);
-            return Number.isFinite(val) && val > 0 ? val : fallbackSec;
+            if (!match) return fallbackTicks;
+            const val = Math.round(parseFloat(match[0]));
+            return Number.isFinite(val) && val > 0 ? val : fallbackTicks;
+        }
+
+        function formatTicksDuration(ticks) {
+            const sec = ticks / Math.max(1, ticksPerSecond);
+            return `${ticks}t (${sec.toFixed(sec >= 10 ? 1 : 2)}s)`;
+        }
+
+        function startPaletteResize(e) {
+            if (e.button !== 0) return;
+            e.preventDefault();
+            e.stopPropagation();
+            paletteResizeState = {
+                startX: e.clientX,
+                startW: spawnDrawerWidth
+            };
+        }
+
+        function startPaletteResizeTouch(e) {
+            if (e.touches.length !== 1) return;
+            e.preventDefault();
+            e.stopPropagation();
+            paletteResizeState = {
+                startX: e.touches[0].clientX,
+                startW: spawnDrawerWidth
+            };
+        }
+
+        function toggleNodeInspectorPopup() {
+            isNodeInspectorOpen = !isNodeInspectorOpen;
+            updateInspectors();
+            renderNodeActionButtons();
+        }
+
+        function startInspectorDrag(e) {
+            if (e.button !== 0 || !nodeInspector) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const rect = nodeInspector.getBoundingClientRect();
+            floatingInspectorPos = { x: rect.left, y: rect.top };
+            nodeInspector.style.left = `${rect.left}px`;
+            nodeInspector.style.top = `${rect.top}px`;
+            nodeInspector.style.transform = 'none';
+            inspectorDragState = {
+                offsetX: e.clientX - rect.left,
+                offsetY: e.clientY - rect.top
+            };
+        }
+
+        function clampFloatingInspectorToViewport() {
+            if (!nodeInspector || !floatingInspectorPos) return;
+            const rect = nodeInspector.getBoundingClientRect();
+            const pad = 8;
+            const nextX = Math.min(
+                Math.max(pad, window.innerWidth - rect.width - pad),
+                Math.max(pad, floatingInspectorPos.x)
+            );
+            const nextY = Math.min(
+                Math.max(56, window.innerHeight - rect.height - pad),
+                Math.max(56, floatingInspectorPos.y)
+            );
+            floatingInspectorPos = { x: nextX, y: nextY };
+            nodeInspector.style.left = `${nextX}px`;
+            nodeInspector.style.top = `${nextY}px`;
+            nodeInspector.style.transform = 'none';
+        }
+
+        function computeSnappedDrawerWidth(rawWidth) {
+            const maxDrawerW = Math.min(360, Math.round(window.innerWidth * 0.55));
+            const iconOnlyW = 60;
+            if (rawWidth <= 28) return 0;
+            if (rawWidth <= 115) return iconOnlyW;
+            return Math.min(maxDrawerW, Math.max(148, Math.round(rawWidth)));
+        }
+
+        function syncCanvasViewportLayout() {
+            const isCollapsedZero = spawnDrawerWidth === 0;
+            const isIconOnly = spawnDrawerWidth > 0 && spawnDrawerWidth <= 76;
+
+            if (leftObjectPalette) {
+                leftObjectPalette.style.width = `${spawnDrawerWidth}px`;
+                leftObjectPalette.style.borderRightWidth = isCollapsedZero ? '0px' : '1px';
+            }
+            if (paletteScrollContent) {
+                paletteScrollContent.classList.toggle('hidden', isCollapsedZero);
+                paletteScrollContent.classList.toggle('px-1.5', isIconOnly);
+                paletteScrollContent.classList.toggle('p-3', !isIconOnly);
+            }
+
+            document.querySelectorAll('.palette-section-header').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                const fullText = t(key);
+                el.classList.remove('hidden');
+                el.classList.toggle('justify-center', isIconOnly);
+                el.classList.toggle('justify-between', !isIconOnly);
+                el.classList.toggle('px-0', isIconOnly);
+                el.classList.toggle('px-1.5', !isIconOnly);
+                if (isIconOnly) {
+                    const firstChar = Array.from(String(fullText || '').trim())[0] || '';
+                    el.textContent = firstChar.toUpperCase();
+                } else {
+                    el.textContent = fullText;
+                }
+            });
+            document.querySelectorAll('.palette-item-label').forEach(el => {
+                el.classList.toggle('hidden', isIconOnly);
+            });
+            document.querySelectorAll('.palette-item-badge').forEach(el => {
+                el.classList.toggle('hidden', isIconOnly);
+            });
+            document.querySelectorAll('#leftObjectPalette .palette-item').forEach(el => {
+                el.classList.toggle('justify-center', isIconOnly);
+                el.classList.toggle('px-0', isIconOnly);
+                el.classList.toggle('px-3', !isIconOnly);
+                if (el.classList.contains('palette-gate-item')) {
+                    el.classList.toggle('justify-between', !isIconOnly);
+                }
+            });
+
+            if (zoomControlsBar) {
+                zoomControlsBar.style.left = `${spawnDrawerWidth + 16}px`;
+            }
+
+            if (gridCanvas && canvasContainer) {
+                resizeGridCanvas();
+                drawGrid();
+            }
         }
 
         function recomputeAllSignals() {
@@ -1208,8 +1416,9 @@
         }
 
         function triggerTimerNode(node) {
-            const delaySec = parseSecondsParam(node.logicParam, 1);
-            const delayMs = Math.min(30000, Math.max(150, Math.round(delaySec * 1000)));
+            const totalTicks = parseTicksParam(node.logicParam, 40);
+            const delayMs = Math.max(20, Math.round((totalTicks / ticksPerSecond) * 1000));
+            const pulseMs = Math.max(60, Math.round((1 / ticksPerSecond) * 1000));
             const startedAt = performance.now();
 
             if (activeTimers[node.id]) {
@@ -1223,9 +1432,10 @@
                     return;
                 }
                 const elapsed = performance.now() - startedAt;
-                activeTimers[node.id].remaining = Math.max(0, (delayMs - elapsed) / 1000);
+                const remMs = Math.max(0, delayMs - elapsed);
+                activeTimers[node.id].remainingTicks = Math.ceil((remMs / 1000) * ticksPerSecond);
                 renderNodes();
-            }, 100);
+            }, 50);
 
             const timeoutId = setTimeout(() => {
                 clearInterval(intervalId);
@@ -1238,14 +1448,37 @@
                     runtimeSignals[node.id] = 0;
                     recomputeAllSignals();
                     renderAll();
-                }, 650);
+                }, Math.max(120, pulseMs));
             }, delayMs);
 
             activeTimers[node.id] = {
                 timeoutId,
                 intervalId,
-                remaining: delaySec
+                remainingTicks: totalTicks
             };
+        }
+
+        function pressHoldButton(nodeId) {
+            const node = state.nodes.find(n => n.id === nodeId);
+            if (!node || node.logicType !== 'logic_button' || node.buttonMode !== 'hold') return false;
+            heldButtonNodeId = nodeId;
+            if (buttonPulseTimers[nodeId]) {
+                clearTimeout(buttonPulseTimers[nodeId]);
+                delete buttonPulseTimers[nodeId];
+            }
+            runtimeSignals[nodeId] = 1;
+            recomputeAllSignals();
+            renderAll();
+            return true;
+        }
+
+        function releaseHeldButton() {
+            if (!heldButtonNodeId) return;
+            const nodeId = heldButtonNodeId;
+            heldButtonNodeId = null;
+            runtimeSignals[nodeId] = 0;
+            recomputeAllSignals();
+            renderAll();
         }
 
         function activateLogicNode(nodeId) {
@@ -1265,14 +1498,21 @@
             }
 
             if (node.logicType === 'logic_button') {
-                const pulseSec = parseSecondsParam(node.logicParam, 0.5);
-                const pulseMs = Math.min(10000, Math.max(200, Math.round(pulseSec * 1000)));
+                if (node.buttonMode === 'hold') {
+                    return pressHoldButton(node.id);
+                }
+                const pulseTicks = parseTicksParam(node.logicParam, 10);
+                const pulseMs = Math.max(30, Math.round((pulseTicks / ticksPerSecond) * 1000));
+                if (buttonPulseTimers[node.id]) {
+                    clearTimeout(buttonPulseTimers[node.id]);
+                }
                 runtimeSignals[node.id] = 1;
                 recomputeAllSignals();
                 renderAll();
-                showToast(`${t('toastLogicActivated')}: ${node.text}`);
+                showToast(`${t('toastLogicActivated')}: ${node.text} (${pulseTicks}t)`);
 
-                setTimeout(() => {
+                buttonPulseTimers[node.id] = setTimeout(() => {
+                    delete buttonPulseTimers[node.id];
                     runtimeSignals[node.id] = 0;
                     recomputeAllSignals();
                     renderAll();
@@ -1281,9 +1521,10 @@
             }
 
             if (node.logicType === 'logic_timer') {
+                const totalTicks = parseTicksParam(node.logicParam, 40);
                 triggerTimerNode(node);
                 renderAll();
-                showToast(`${t('toastTimerStarted')} (${node.logicParam || '1.0s'})`);
+                showToast(`${t('toastTimerStarted')} (${formatTicksDuration(totalTicks)})`);
                 return true;
             }
 
@@ -1344,6 +1585,19 @@
         function triggerTouchLogicActivate() {
             const targetId = hoveredNodeId || selectedNodeId;
             if (!targetId) return;
+            const node = state.nodes.find(n => n.id === targetId);
+            if (node && node.logicType === 'logic_button' && node.buttonMode === 'hold') {
+                if ((runtimeSignals[node.id] || 0) === 1) {
+                    runtimeSignals[node.id] = 0;
+                    recomputeAllSignals();
+                    renderAll();
+                } else {
+                    runtimeSignals[node.id] = 1;
+                    recomputeAllSignals();
+                    renderAll();
+                }
+                return;
+            }
             activateLogicNode(targetId);
         }
 
@@ -1453,6 +1707,25 @@
         async function syncFromDesktopAutosave() {
             if (!hasDesktopBridge()) return;
             try {
+                if (typeof window.pywebview.api.load_settings === 'function') {
+                    const settingsRes = await window.pywebview.api.load_settings();
+                    if (settingsRes && settingsRes.ok && settingsRes.data) {
+                        const cfg = JSON.parse(settingsRes.data);
+                        if (cfg.lang && TRANSLATIONS[cfg.lang]) {
+                            currentLang = cfg.lang;
+                            document.documentElement.lang = currentLang;
+                            applyLanguage();
+                        }
+                        if (Number.isFinite(Number(cfg.tps)) && Number(cfg.tps) >= 1 && Number(cfg.tps) <= 100) {
+                            ticksPerSecond = Math.round(Number(cfg.tps));
+                            syncSettingsUi();
+                        }
+                        if (Number.isFinite(Number(cfg.drawerWidth)) && Number(cfg.drawerWidth) >= 0 && Number(cfg.drawerWidth) <= 500) {
+                            spawnDrawerWidth = Math.round(Number(cfg.drawerWidth));
+                            syncCanvasViewportLayout();
+                        }
+                    }
+                }
                 const res = await window.pywebview.api.load_autosave();
                 if (res && res.ok && res.data) {
                     const parsed = JSON.parse(res.data);
@@ -1473,6 +1746,8 @@
         function init() {
             document.documentElement.lang = currentLang;
             applyLanguage();
+            syncSettingsUi();
+            syncCanvasViewportLayout();
             resizeGridCanvas();
             window.addEventListener('resize', () => {
                 resizeGridCanvas();
@@ -1812,6 +2087,13 @@
         }
 
         window.addEventListener('mousemove', (e) => {
+            if (paletteResizeState) {
+                const dx = e.clientX - paletteResizeState.startX;
+                spawnDrawerWidth = computeSnappedDrawerWidth(paletteResizeState.startW + dx);
+                syncCanvasViewportLayout();
+                return;
+            }
+
             if (inspectorDragState && nodeInspector) {
                 const rect = nodeInspector.getBoundingClientRect();
                 const pad = 8;
@@ -1878,6 +2160,7 @@
                 syncPrimarySelection();
                 updateInspectors();
                 renderNodes();
+                renderNodeActionButtons();
                 return;
             }
 
@@ -1920,6 +2203,14 @@
         });
 
         window.addEventListener('touchmove', (e) => {
+            if (paletteResizeState && e.touches.length === 1) {
+                e.preventDefault();
+                const dx = e.touches[0].clientX - paletteResizeState.startX;
+                spawnDrawerWidth = computeSnappedDrawerWidth(paletteResizeState.startW + dx);
+                syncCanvasViewportLayout();
+                return;
+            }
+
             if (e.touches.length >= 2) {
                 e.preventDefault();
                 if (!twoFingerStart) beginTwoFingerGesture(e.touches);
@@ -2012,10 +2303,16 @@
                 syncPrimarySelection();
                 updateInspectors();
                 renderNodes();
+                renderNodeActionButtons();
             }
         }, { passive: false });
 
         window.addEventListener('mouseup', (e) => {
+            if (paletteResizeState) {
+                paletteResizeState = null;
+                persistSettings();
+            }
+
             if (inspectorDragState) {
                 inspectorDragState = null;
             }
@@ -2067,6 +2364,10 @@
         });
 
         window.addEventListener('touchend', (e) => {
+            if (paletteResizeState) {
+                paletteResizeState = null;
+                persistSettings();
+            }
             if (e.touches.length < 2) {
                 twoFingerStart = null;
             }
@@ -2116,6 +2417,7 @@
         });
 
         window.addEventListener('touchcancel', () => {
+            paletteResizeState = null;
             twoFingerStart = null;
             resizingState = null;
             touchSingleDrag = null;
@@ -2143,7 +2445,8 @@
                     color: UNIFORM_LOGIC_COLOR,
                     text: t('logicButton'),
                     logicType: 'logic_button',
-                    logicParam: '0.5s'
+                    logicParam: '10',
+                    buttonMode: 'ticks'
                 };
             }
             if (itemType === 'logic_toggle') {
@@ -2165,7 +2468,7 @@
                     color: UNIFORM_LOGIC_COLOR,
                     text: t('logicTimer'),
                     logicType: 'logic_timer',
-                    logicParam: '1.0s'
+                    logicParam: '40'
                 };
             }
             if (itemType === 'logic_gate') {
@@ -2218,6 +2521,7 @@
                 newNode.logicType = dims.logicType;
                 if (dims.logicMode) newNode.logicMode = dims.logicMode;
                 if (dims.logicParam !== undefined) newNode.logicParam = dims.logicParam;
+                if (dims.buttonMode) newNode.buttonMode = dims.buttonMode;
             }
 
             state.nodes.push(newNode);
@@ -2284,6 +2588,8 @@
             const mobileLogicParamGroup = document.getElementById('mobileLogicParamGroup');
             const mobileLogicParamLabel = document.getElementById('mobileLogicParamLabel');
             const mobileLogicParamInput = document.getElementById('mobileLogicParamInput');
+            const buttonPulseModeToggle = document.getElementById('buttonPulseModeToggle');
+            const mobileButtonPulseModeToggle = document.getElementById('mobileButtonPulseModeToggle');
             const mobileWireEditorControls = document.getElementById('mobileWireEditorControls');
             const mobileFontSizeValue = document.getElementById('mobileFontSizeValue');
             const mobileRgbColorPicker = document.getElementById('mobileRgbColorPicker');
@@ -2332,13 +2638,22 @@
                                 } else {
                                     if (mobileLogicGateModes) mobileLogicGateModes.classList.add('hidden');
                                     if (mobileLogicParamGroup) mobileLogicParamGroup.classList.remove('hidden');
+                                    const isButton = node.logicType === 'logic_button';
+                                    const btnMode = node.buttonMode || 'ticks';
+                                    if (mobileButtonPulseModeToggle) {
+                                        mobileButtonPulseModeToggle.classList.toggle('hidden', !isButton);
+                                    }
                                     if (mobileLogicParamLabel) {
+                                        mobileLogicParamLabel.classList.toggle('hidden', isButton && btnMode === 'hold');
                                         mobileLogicParamLabel.textContent = node.logicType === 'logic_timer'
                                             ? t('logicParamDelay')
                                             : (node.logicType === 'logic_toggle' ? t('logicParamState') : t('logicParamPulse'));
                                     }
-                                    if (mobileLogicParamInput && document.activeElement !== mobileLogicParamInput) {
-                                        mobileLogicParamInput.value = node.logicParam || '';
+                                    if (mobileLogicParamInput) {
+                                        mobileLogicParamInput.classList.toggle('hidden', isButton && btnMode === 'hold');
+                                        if (document.activeElement !== mobileLogicParamInput) {
+                                            mobileLogicParamInput.value = node.logicParam || '';
+                                        }
                                     }
                                 }
                             } else {
@@ -2346,6 +2661,17 @@
                             }
                         }
                     }
+
+                    const activeBtnMode = node.buttonMode || 'ticks';
+                    document.querySelectorAll('.btn-pulse-mode-btn').forEach(btn => {
+                        if (btn.dataset.btnMode === activeBtnMode) {
+                            btn.classList.add('bg-sky-700', 'text-white');
+                            btn.classList.remove('text-slate-400');
+                        } else {
+                            btn.classList.remove('bg-sky-700', 'text-white');
+                            btn.classList.add('text-slate-400');
+                        }
+                    });
 
                     if (!isNodeInspectorOpen) {
                         nodeInspector.classList.add('hidden');
@@ -2395,6 +2721,14 @@
                         } else {
                             gateModeGroup.classList.add('hidden');
                             paramGroup.classList.remove('hidden');
+                            const isButton = node.logicType === 'logic_button';
+                            const btnMode = node.buttonMode || 'ticks';
+                            if (buttonPulseModeToggle) {
+                                buttonPulseModeToggle.classList.toggle('hidden', !isButton);
+                            }
+                            paramLabel.classList.toggle('hidden', isButton && btnMode === 'hold');
+                            paramInput.classList.toggle('hidden', isButton && btnMode === 'hold');
+
                             if (node.logicType === 'logic_timer') {
                                 paramLabel.textContent = t('logicParamDelay');
                             } else if (node.logicType === 'logic_toggle') {
@@ -2491,14 +2825,29 @@
             renderAll();
         }
 
+        function setButtonPulseMode(mode) {
+            if (!selectedNodeId || (mode !== 'ticks' && mode !== 'hold')) return;
+            const node = state.nodes.find(n => n.id === selectedNodeId);
+            if (!node || node.logicType !== 'logic_button') return;
+            node.buttonMode = mode;
+            if (mode === 'ticks' && !node.logicParam) {
+                node.logicParam = '10';
+            }
+            runtimeSignals[node.id] = 0;
+            recomputeAllSignals();
+            updateInspectors();
+            renderAll();
+            pushHistory();
+        }
+
         function changeSelectedShape(newShape) {
             if (selectedNodeIds.size === 0) return;
             selectedNodeIds.forEach(id => {
                 const node = state.nodes.find(n => n.id === id);
-                if (!node || node.shape === newShape) return;
-                node.shape = newShape;
+                if (node && node.shape !== newShape) {
+                    node.shape = newShape;
+                }
             });
-
             updateInspectors();
             renderAll();
             pushHistory();
@@ -2561,7 +2910,9 @@
 
         function duplicateSelectedNode() {
             if (selectedNodeIds.size === 0) return;
+            const idMap = new Map();
             const nextSelected = new Set();
+
             selectedNodeIds.forEach(id => {
                 const orig = state.nodes.find(n => n.id === id);
                 if (!orig) return;
@@ -2572,8 +2923,26 @@
                     y: orig.y + 32
                 };
                 state.nodes.push(copy);
+                idMap.set(orig.id, copy.id);
                 nextSelected.add(copy.id);
             });
+
+            // Preserve wires connected between duplicated blocks (and clone internal connections)
+            const newWires = [];
+            state.wires.forEach(w => {
+                const newFrom = idMap.get(w.from);
+                const newTo = idMap.get(w.to);
+                if (newFrom && newTo) {
+                    newWires.push({
+                        ...w,
+                        id: generateId('wire'),
+                        from: newFrom,
+                        to: newTo
+                    });
+                }
+            });
+            state.wires.push(...newWires);
+
             selectedNodeIds = nextSelected;
             syncPrimarySelection();
             recomputeAllSignals();
@@ -2676,10 +3045,54 @@
             if (!nodeActionButtonsLayer) return;
             nodeActionButtonsLayer.innerHTML = '';
 
+            if (multiSelectBoundsBox) {
+                multiSelectBoundsBox.classList.add('hidden');
+            }
+
             if (selectedNodeIds.size === 0 || editingNodeId) return;
-            syncPrimarySelection();
-            const targetNode = state.nodes.find(n => n.id === selectedNodeId);
-            if (!targetNode) return;
+
+            let anchorRight = 0;
+            let anchorTop = 0;
+
+            if (selectedNodeIds.size > 1) {
+                let minX = Infinity;
+                let minY = Infinity;
+                let maxX = -Infinity;
+                let maxY = -Infinity;
+                let count = 0;
+
+                selectedNodeIds.forEach(id => {
+                    const n = state.nodes.find(item => item.id === id);
+                    if (!n) return;
+                    minX = Math.min(minX, n.x);
+                    minY = Math.min(minY, n.y);
+                    maxX = Math.max(maxX, n.x + n.w);
+                    maxY = Math.max(maxY, n.y + n.h);
+                    count++;
+                });
+
+                if (count > 1 && multiSelectBoundsBox) {
+                    multiSelectBoundsBox.style.left = `${minX}px`;
+                    multiSelectBoundsBox.style.top = `${minY}px`;
+                    multiSelectBoundsBox.style.width = `${Math.max(8, maxX - minX)}px`;
+                    multiSelectBoundsBox.style.height = `${Math.max(8, maxY - minY)}px`;
+                    multiSelectBoundsBox.classList.remove('hidden');
+                    anchorRight = maxX;
+                    anchorTop = minY;
+                } else {
+                    syncPrimarySelection();
+                    const singleNode = state.nodes.find(n => n.id === selectedNodeId);
+                    if (!singleNode) return;
+                    anchorRight = singleNode.x + singleNode.w;
+                    anchorTop = singleNode.y;
+                }
+            } else {
+                syncPrimarySelection();
+                const targetNode = state.nodes.find(n => n.id === selectedNodeId);
+                if (!targetNode) return;
+                anchorRight = targetNode.x + targetNode.w;
+                anchorTop = targetNode.y;
+            }
 
             const btn = document.createElement('button');
             btn.type = 'button';
@@ -2687,10 +3100,10 @@
             btn.className = `pointer-events-auto hidden md:flex absolute w-8 h-8 rounded-xl border shadow-xl items-center justify-center text-xs transition ${
                 isNodeInspectorOpen
                     ? 'bg-sky-600 hover:bg-sky-500 border-sky-300 text-white ring-2 ring-sky-400/50'
-                    : 'bg-[#161b24]/95 hover:bg-slate-800 border-slate-600/90 text-slate-200'
+                    : 'bg-[#161b24]/95 hover:bg-slate-800 border-sky-400/80 text-sky-300'
             }`;
-            btn.style.left = `${targetNode.x + targetNode.w + 8}px`;
-            btn.style.top = `${targetNode.y}px`;
+            btn.style.left = `${anchorRight + 6}px`;
+            btn.style.top = `${anchorTop - 4}px`;
             btn.innerHTML = `<i class="fa-solid fa-sliders"></i>`;
 
             btn.addEventListener('mousedown', (e) => {
@@ -2758,16 +3171,21 @@
                     logicBadgeHtml = `<span class="mt-1 px-1.5 py-0.5 rounded bg-slate-900/90 border ${badgeBorder} text-[9px] font-mono-tech font-semibold tracking-wider pointer-events-none">${escapeHtml(mode)} • ${sig}</span>`;
                 } else if (node.logicType === 'logic_timer') {
                     const timerEntry = activeTimers[node.id];
+                    const totalTicks = parseTicksParam(node.logicParam, 40);
                     const paramText = timerEntry
-                        ? `⏳ ${timerEntry.remaining.toFixed(1)}s`
-                        : (node.logicParam || '1.0s');
+                        ? `⏳ ${timerEntry.remainingTicks}t`
+                        : formatTicksDuration(totalTicks);
                     logicBadgeHtml = `<span class="mt-1 px-1.5 py-0.5 rounded bg-slate-900/90 border border-slate-600/80 text-[9px] font-mono-tech text-slate-300 pointer-events-none">${escapeHtml(paramText)}</span>`;
                 } else if (node.logicType === 'logic_toggle') {
                     const toggleState = isActive ? 'ON • 1' : 'OFF • 0';
                     const badgeBorder = isActive ? 'border-sky-400 text-sky-300' : 'border-slate-600/80 text-slate-300';
                     logicBadgeHtml = `<span class="mt-1 px-1.5 py-0.5 rounded bg-slate-900/90 border ${badgeBorder} text-[9px] font-mono-tech font-semibold pointer-events-none">${toggleState}</span>`;
                 } else if (node.logicType === 'logic_button') {
-                    const btnState = isActive ? 'PULSE • 1' : (node.logicParam || '0.5s');
+                    const isHold = node.buttonMode === 'hold';
+                    const pulseTicks = parseTicksParam(node.logicParam, 10);
+                    const btnState = isHold
+                        ? (isActive ? 'HOLD • 1' : t('holdBadge'))
+                        : (isActive ? 'PULSE • 1' : formatTicksDuration(pulseTicks));
                     const badgeBorder = isActive ? 'border-sky-400 text-sky-300' : 'border-slate-600/80 text-slate-300';
                     logicBadgeHtml = `<span class="mt-1 px-1.5 py-0.5 rounded bg-slate-900/90 border ${badgeBorder} text-[9px] font-mono-tech pointer-events-none">${escapeHtml(btnState)}</span>`;
                 } else if (isLamp) {
@@ -3065,12 +3483,12 @@
         }
 
         function renderWires() {
-    wiresGroup.innerHTML = '';
-    const arrowsLayer = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-    arrowsLayer.style.pointerEvents = 'none';
+            wiresGroup.innerHTML = '';
+            const arrowsLayer = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+            arrowsLayer.style.pointerEvents = 'none';
 
-    const pairGroups = {};
-    state.wires.forEach(wire => {
+            const pairGroups = {};
+            state.wires.forEach(wire => {
                 const key = [wire.from, wire.to].sort().join('::');
                 if (!pairGroups[key]) pairGroups[key] = [];
                 pairGroups[key].push(wire);
@@ -3341,6 +3759,7 @@
                     startEditingNodeText(targetId);
                 }
             } else if (!e.ctrlKey && !e.metaKey && !e.altKey && (e.code === 'KeyE' || e.key.toLowerCase() === 'e' || e.key.toLowerCase() === 'у')) {
+                if (e.repeat) return;
                 const targetId = hoveredNodeId || selectedNodeId;
                 if (targetId && activateLogicNode(targetId)) {
                     e.preventDefault();
@@ -3360,7 +3779,18 @@
             } else if (e.key === 'Escape') {
                 clearSelection();
                 closeClearModal();
+                closeSettingsModal();
             }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.code === 'KeyE' || e.key.toLowerCase() === 'e' || e.key.toLowerCase() === 'у') {
+                releaseHeldButton();
+            }
+        });
+
+        window.addEventListener('blur', () => {
+            releaseHeldButton();
         });
 
         let toastTimer = null;
