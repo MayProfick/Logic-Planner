@@ -1,0 +1,33 @@
+{
+"updates": [
+{
+"version": "v1.3.0",
+"date": "2026-12-10",
+"title": {
+"ru": "Управление проводами и архив обновлений",
+"en": "Wire Visibility Toggle & Updates Archive",
+"uk": "Керування дротами та архів оновлень",
+"zh": "连线显示开关与更新档案"
+},
+"changes": {
+"ru": [
+"Добавлена кнопка и горячая клавиша W для скрытия/показа проводов на поле.",
+"Добавлен просмотр архива обновлений из внешнего файла updates.json в настройках."
+],
+"en": [
+"Added toolbar button and W hotkey to toggle wire visibility on the canvas.",
+"Added external updates.json archive viewer inside Settings."
+],
+"uk": [
+"Додано кнопку та гарячу клавішу W для приховування/показу дротів на полі.",
+"Додано перегляд архіву оновлень із зовнішнього файлу updates.json у налаштуваннях."
+],
+"zh": [
+"新增工具栏按钮和快捷键 W 以切换画布连线显示。",
+"在设置中新增从外部文件 updates.json 读取更新档案的功能。"
+]
+}
+}
+]
+}
+
