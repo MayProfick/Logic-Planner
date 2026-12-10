@@ -219,7 +219,7 @@
             <div id="paletteScrollContent" class="flex-1 w-full p-3 flex flex-col gap-4 overflow-y-auto overflow-x-hidden">
                 <!-- Class 1: Shapes / Фигуры -->
                 <div class="flex flex-col gap-2 shrink-0">
-                    <div data-i18n="objectsMenuTitle" class="palette-section-header shrink-0 text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1.5 pb-1.5 border-b border-slate-800/90 flex items-center justify-between">
+                    <div data-i18n="objectsMenuTitle" class="palette-section-header shrink-0 h-6 text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1.5 border-b border-slate-800/90 flex items-center justify-between">
                         <span>Фигуры</span>
                         <span class="text-[10px] font-mono-tech text-slate-500">01</span>
                     </div>
@@ -247,7 +247,7 @@
 
                 <!-- Class 2: Logic / Логика -->
                 <div class="flex flex-col gap-2 shrink-0">
-                    <div data-i18n="logicMenuTitle" class="palette-section-header shrink-0 text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1.5 pb-1.5 border-b border-slate-800/90 flex items-center justify-between">
+                    <div data-i18n="logicMenuTitle" class="palette-section-header shrink-0 h-6 text-[11px] font-bold uppercase tracking-wider text-slate-400 px-1.5 border-b border-slate-800/90 flex items-center justify-between">
                         <span>Логика</span>
                         <span class="text-[10px] font-mono-tech text-slate-500">02</span>
                     </div>
@@ -622,6 +622,10 @@
                 toastDuplicated: 'Блок продублирован',
                 toastBlockDeleted: 'Блок удалён',
                 toastWireDeleted: 'Связь удалена',
+                toastCopied: 'Скопировано в буфер',
+                toastCut: 'Вырезано в буфер',
+                toastPasted: 'Вставлено',
+                toastSelectedAll: 'Выделены все блоки',
                 toastSaved: 'Схема сохранена в JSON',
                 toastLoaded: 'Схема успешно загружена',
                 toastInvalidFile: 'Неверный формат файла схемы',
@@ -723,6 +727,10 @@
                 toastDuplicated: 'Block duplicated',
                 toastBlockDeleted: 'Block deleted',
                 toastWireDeleted: 'Wire deleted',
+                toastCopied: 'Copied to clipboard',
+                toastCut: 'Cut to clipboard',
+                toastPasted: 'Pasted',
+                toastSelectedAll: 'All blocks selected',
                 toastSaved: 'Diagram saved to JSON',
                 toastLoaded: 'Diagram loaded successfully',
                 toastInvalidFile: 'Invalid diagram file format',
@@ -824,6 +832,10 @@
                 toastDuplicated: 'Блок продубльовано',
                 toastBlockDeleted: 'Блок видалено',
                 toastWireDeleted: 'Звʼязок видалено',
+                toastCopied: 'Скопійовано в буфер',
+                toastCut: 'Вирізано в буфер',
+                toastPasted: 'Вставлено',
+                toastSelectedAll: 'Виділено всі блоки',
                 toastSaved: 'Схему збережено в JSON',
                 toastLoaded: 'Схему успішно завантажено',
                 toastInvalidFile: 'Невірний формат файлу схеми',
@@ -925,6 +937,10 @@
                 toastDuplicated: '模块已复制',
                 toastBlockDeleted: '模块已删除',
                 toastWireDeleted: '连线已删除',
+                toastCopied: '已复制',
+                toastCut: '已剪切',
+                toastPasted: '已粘贴',
+                toastSelectedAll: '已全选所有模块',
                 toastSaved: '已保存为 JSON',
                 toastLoaded: '逻辑图加载成功',
                 toastInvalidFile: '无效的文件格式',
@@ -1134,6 +1150,8 @@
         let selectedWireId = null;
         let editingNodeId = null;
         let hoveredNodeId = null;
+        let clipboardData = null;
+        let pasteCascadeCount = 0;
 
         let isSpawnMenuOpen = true;
         let paletteResizeState = null;
@@ -1192,18 +1210,78 @@
             wireActive: {}
         };
 
+        // Cached graph adjacency and dirty-node tracking for O(V + E) signal propagation
+        let cachedGraphRevision = -1;
+        let graphRevision = 0;
+        let incomingWiresByNode = new Map();
+        let nodeByIdMap = new Map();
+        let renderFrameScheduled = false;
+        let fullRenderPending = false;
+        let dirtySignalRender = false;
+        let simulationLoopId = null;
+        let lastSimTimestamp = 0;
+        let simTickAccumulator = 0;
+
+        function invalidateGraphCache() {
+            graphRevision++;
+        }
+
+        function rebuildGraphCacheIfNeeded() {
+            if (cachedGraphRevision === graphRevision) return;
+            cachedGraphRevision = graphRevision;
+            incomingWiresByNode = new Map();
+            nodeByIdMap = new Map();
+
+            for (let i = 0; i < state.nodes.length; i++) {
+                const n = state.nodes[i];
+                nodeByIdMap.set(n.id, n);
+                incomingWiresByNode.set(n.id, []);
+            }
+            for (let i = 0; i < state.wires.length; i++) {
+                const w = state.wires[i];
+                const list = incomingWiresByNode.get(w.to);
+                if (list) list.push(w);
+            }
+        }
+
+        function scheduleRender(full = true) {
+            if (full) fullRenderPending = true;
+            else dirtySignalRender = true;
+            if (renderFrameScheduled) return;
+            renderFrameScheduled = true;
+            requestAnimationFrame(() => {
+                renderFrameScheduled = false;
+                if (fullRenderPending) {
+                    fullRenderPending = false;
+                    dirtySignalRender = false;
+                    renderNodes();
+                    renderWires();
+                    renderNodeActionButtons();
+                } else if (dirtySignalRender) {
+                    dirtySignalRender = false;
+                    patchRuntimeSignalsInDom();
+                }
+            });
+        }
+
         function evaluateGateMode(mode, inputs) {
             const count = inputs.length;
-            const highCount = inputs.filter(v => v === 1).length;
+            if (count === 0) {
+                return (mode === 'NAND' || mode === 'NOR' || mode === 'NOT') ? 1 : 0;
+            }
+            let highCount = 0;
+            for (let i = 0; i < count; i++) {
+                if (inputs[i] === 1) highCount++;
+            }
             switch (mode) {
                 case 'AND':
-                    return count > 0 && highCount === count ? 1 : 0;
+                    return highCount === count ? 1 : 0;
                 case 'OR':
                     return highCount > 0 ? 1 : 0;
                 case 'XOR':
-                    return (highCount % 2) === 1 ? 1 : 0;
+                    return (highCount & 1) === 1 ? 1 : 0;
                 case 'NAND':
-                    return !(count > 0 && highCount === count) ? 1 : 0;
+                    return highCount !== count ? 1 : 0;
                 case 'NOR':
                     return highCount === 0 ? 1 : 0;
                 case 'NOT':
@@ -1314,6 +1392,7 @@
                 el.classList.toggle('justify-between', !isIconOnly);
                 el.classList.toggle('px-0', isIconOnly);
                 el.classList.toggle('px-1.5', !isIconOnly);
+                el.classList.toggle('leading-none', isIconOnly);
                 if (isIconOnly) {
                     const firstChar = Array.from(String(fullText || '').trim())[0] || '';
                     el.textContent = firstChar.toUpperCase();
@@ -1347,128 +1426,191 @@
         }
 
         function recomputeAllSignals() {
-            const validIds = new Set(state.nodes.map(n => n.id));
-            Object.keys(runtimeSignals).forEach(id => {
-                if (!validIds.has(id)) delete runtimeSignals[id];
-            });
+            rebuildGraphCacheIfNeeded();
 
-            state.nodes.forEach(node => {
-                if (node.logicType === 'logic_toggle') {
+            const validIds = nodeByIdMap;
+            for (const id in runtimeSignals) {
+                if (!validIds.has(id)) delete runtimeSignals[id];
+            }
+            for (const id in activeTimers) {
+                if (!validIds.has(id)) delete activeTimers[id];
+            }
+            for (const id in prevInputState) {
+                if (!validIds.has(id)) delete prevInputState[id];
+            }
+
+            // Initialize source nodes (buttons, toggles, timers)
+            for (let i = 0; i < state.nodes.length; i++) {
+                const node = state.nodes[i];
+                const lType = node.logicType;
+                if (lType === 'logic_toggle') {
                     const isOn = String(node.logicParam || 'OFF').toUpperCase() === 'ON';
                     runtimeSignals[node.id] = isOn ? 1 : 0;
-                } else if (node.logicType === 'logic_button') {
-                    runtimeSignals[node.id] = runtimeSignals[node.id] === 1 ? 1 : 0;
-                } else if (node.logicType === 'logic_timer') {
+                } else if (lType === 'logic_button' || lType === 'logic_timer') {
                     runtimeSignals[node.id] = runtimeSignals[node.id] === 1 ? 1 : 0;
                 } else if (runtimeSignals[node.id] === undefined) {
                     runtimeSignals[node.id] = 0;
                 }
-            });
+            }
 
-            const maxPasses = Math.max(4, state.nodes.length + 2);
+            // Fast iterative signal propagation using cached adjacency lists
+            const maxPasses = Math.min(256, Math.max(4, state.nodes.length + 2));
+            const inputBuffer = [];
             for (let pass = 0; pass < maxPasses; pass++) {
                 let changed = false;
-                state.nodes.forEach(node => {
+                for (let i = 0; i < state.nodes.length; i++) {
+                    const node = state.nodes[i];
+                    const lType = node.logicType;
                     if (
-                        node.logicType === 'logic_button' ||
-                        node.logicType === 'logic_toggle' ||
-                        node.logicType === 'logic_timer'
+                        lType === 'logic_button' ||
+                        lType === 'logic_toggle' ||
+                        lType === 'logic_timer'
                     ) {
-                        return;
+                        continue;
                     }
-                    const incoming = state.wires.filter(w => w.to === node.id);
-                    const inputSignals = incoming.map(w => runtimeSignals[w.from] || 0);
+                    const incoming = incomingWiresByNode.get(node.id) || [];
+                    inputBuffer.length = incoming.length;
+                    let anyHigh = false;
+                    for (let j = 0; j < incoming.length; j++) {
+                        const sig = runtimeSignals[incoming[j].from] || 0;
+                        inputBuffer[j] = sig;
+                        if (sig === 1) anyHigh = true;
+                    }
+
                     let outVal = 0;
-                    if (node.logicType === 'logic_gate') {
+                    if (lType === 'logic_gate') {
                         const mode = LOGIC_GATE_MODES.includes(node.logicMode) ? node.logicMode : 'AND';
-                        outVal = evaluateGateMode(mode, inputSignals);
-                    } else if (node.logicType === 'logic_lamp') {
-                        outVal = inputSignals.some(v => v === 1) ? 1 : 0;
+                        outVal = evaluateGateMode(mode, inputBuffer);
                     } else {
-                        outVal = inputSignals.some(v => v === 1) ? 1 : 0;
+                        outVal = anyHigh ? 1 : 0;
                     }
+
                     if ((runtimeSignals[node.id] || 0) !== outVal) {
                         runtimeSignals[node.id] = outVal;
                         changed = true;
                     }
-                });
+                }
                 if (!changed) break;
             }
 
-            state.nodes.forEach(node => {
-                if (node.logicType !== 'logic_timer') return;
-                const incoming = state.wires.filter(w => w.to === node.id);
-                const hasHigh = incoming.some(w => (runtimeSignals[w.from] || 0) === 1);
+            // Trigger timers on rising edge (0 -> 1)
+            for (let i = 0; i < state.nodes.length; i++) {
+                const node = state.nodes[i];
+                if (node.logicType !== 'logic_timer') continue;
+                const incoming = incomingWiresByNode.get(node.id) || [];
+                let hasHigh = false;
+                for (let j = 0; j < incoming.length; j++) {
+                    if ((runtimeSignals[incoming[j].from] || 0) === 1) {
+                        hasHigh = true;
+                        break;
+                    }
+                }
                 const wasHigh = !!prevInputState[node.id];
                 prevInputState[node.id] = hasHigh;
 
                 if (hasHigh && !wasHigh && !activeTimers[node.id]) {
                     triggerTimerNode(node);
                 }
-            });
+            }
 
-            state.nodes.forEach(n => {
+            for (let i = 0; i < state.nodes.length; i++) {
+                const n = state.nodes[i];
                 logicRuntime.nodeActive[n.id] = (runtimeSignals[n.id] || 0) === 1;
-            });
-            state.wires.forEach(w => {
+            }
+            for (let i = 0; i < state.wires.length; i++) {
+                const w = state.wires[i];
                 logicRuntime.wireActive[w.id] = (runtimeSignals[w.from] || 0) === 1;
-            });
+            }
         }
 
         function triggerTimerNode(node) {
-            const totalTicks = parseTicksParam(node.logicParam, 40);
-            const delayMs = Math.max(20, Math.round((totalTicks / ticksPerSecond) * 1000));
-            const pulseMs = Math.max(60, Math.round((1 / ticksPerSecond) * 1000));
-            const startedAt = performance.now();
+            const totalTicks = Math.max(1, parseTicksParam(node.logicParam, 40));
+            const pulseTicks = Math.max(2, Math.round(ticksPerSecond * 0.12));
+            activeTimers[node.id] = {
+                remainingTicks: totalTicks,
+                pulseTicksRemaining: 0,
+                phase: 'delay'
+            };
+            ensureSimulationLoop();
+        }
 
-            if (activeTimers[node.id]) {
-                clearTimeout(activeTimers[node.id].timeoutId);
-                clearInterval(activeTimers[node.id].intervalId);
+        function ensureSimulationLoop() {
+            if (simulationLoopId !== null) return;
+            lastSimTimestamp = performance.now();
+            simTickAccumulator = 0;
+            simulationLoopId = requestAnimationFrame(stepSimulationLoop);
+        }
+
+        function stepSimulationLoop(now) {
+            const dtMs = Math.min(250, Math.max(0, now - lastSimTimestamp));
+            lastSimTimestamp = now;
+            const msPerTick = 1000 / Math.max(1, ticksPerSecond);
+            simTickAccumulator += dtMs;
+
+            let ticksToAdvance = Math.floor(simTickAccumulator / msPerTick);
+            if (ticksToAdvance > 0) {
+                simTickAccumulator -= ticksToAdvance * msPerTick;
+                let signalsDirty = false;
+                let uiDirty = false;
+
+                for (let step = 0; step < ticksToAdvance; step++) {
+                    // Advance button pulse timers
+                    for (const nodeId in buttonPulseTimers) {
+                        buttonPulseTimers[nodeId]--;
+                        if (buttonPulseTimers[nodeId] <= 0) {
+                            delete buttonPulseTimers[nodeId];
+                            runtimeSignals[nodeId] = 0;
+                            signalsDirty = true;
+                        }
+                    }
+
+                    // Advance delay & output pulse timers
+                    for (const nodeId in activeTimers) {
+                        const timer = activeTimers[nodeId];
+                        if (!timer) continue;
+                        if (timer.phase === 'delay') {
+                            timer.remainingTicks--;
+                            uiDirty = true;
+                            if (timer.remainingTicks <= 0) {
+                                timer.phase = 'pulse';
+                                timer.pulseTicksRemaining = Math.max(2, Math.round(ticksPerSecond * 0.12));
+                                runtimeSignals[nodeId] = 1;
+                                signalsDirty = true;
+                            }
+                        } else if (timer.phase === 'pulse') {
+                            timer.pulseTicksRemaining--;
+                            if (timer.pulseTicksRemaining <= 0) {
+                                delete activeTimers[nodeId];
+                                runtimeSignals[nodeId] = 0;
+                                signalsDirty = true;
+                                uiDirty = true;
+                            }
+                        }
+                    }
+                }
+
+                if (signalsDirty) {
+                    recomputeAllSignals();
+                    scheduleRender(false);
+                } else if (uiDirty) {
+                    scheduleRender(false);
+                }
             }
 
-            const intervalId = setInterval(() => {
-                if (!activeTimers[node.id]) {
-                    clearInterval(intervalId);
-                    return;
-                }
-                const elapsed = performance.now() - startedAt;
-                const remMs = Math.max(0, delayMs - elapsed);
-                activeTimers[node.id].remainingTicks = Math.ceil((remMs / 1000) * ticksPerSecond);
-                renderNodes();
-            }, 50);
-
-            const timeoutId = setTimeout(() => {
-                clearInterval(intervalId);
-                delete activeTimers[node.id];
-                runtimeSignals[node.id] = 1;
-                recomputeAllSignals();
-                renderAll();
-
-                setTimeout(() => {
-                    runtimeSignals[node.id] = 0;
-                    recomputeAllSignals();
-                    renderAll();
-                }, Math.max(120, pulseMs));
-            }, delayMs);
-
-            activeTimers[node.id] = {
-                timeoutId,
-                intervalId,
-                remainingTicks: totalTicks
-            };
+            if (Object.keys(activeTimers).length > 0 || Object.keys(buttonPulseTimers).length > 0) {
+                simulationLoopId = requestAnimationFrame(stepSimulationLoop);
+            } else {
+                simulationLoopId = null;
+            }
         }
 
         function pressHoldButton(nodeId) {
             const node = state.nodes.find(n => n.id === nodeId);
-            if (!node || node.logicType !== 'logic_button' || node.buttonMode !== 'hold') return false;
+            if (!node || node.logicType !== 'logic_button') return false;
             heldButtonNodeId = nodeId;
-            if (buttonPulseTimers[nodeId]) {
-                clearTimeout(buttonPulseTimers[nodeId]);
-                delete buttonPulseTimers[nodeId];
-            }
             runtimeSignals[nodeId] = 1;
             recomputeAllSignals();
-            renderAll();
+            scheduleRender(false);
             return true;
         }
 
@@ -1478,7 +1620,7 @@
             heldButtonNodeId = null;
             runtimeSignals[nodeId] = 0;
             recomputeAllSignals();
-            renderAll();
+            scheduleRender(false);
         }
 
         function activateLogicNode(nodeId) {
@@ -1491,7 +1633,7 @@
                 runtimeSignals[node.id] = isCurrentlyOn ? 0 : 1;
                 recomputeAllSignals();
                 updateInspectors();
-                renderAll();
+                scheduleRender(false);
                 pushHistory();
                 showToast(isCurrentlyOn ? t('toastToggleOff') : t('toastToggleOn'));
                 return true;
@@ -1501,29 +1643,20 @@
                 if (node.buttonMode === 'hold') {
                     return pressHoldButton(node.id);
                 }
-                const pulseTicks = parseTicksParam(node.logicParam, 10);
-                const pulseMs = Math.max(30, Math.round((pulseTicks / ticksPerSecond) * 1000));
-                if (buttonPulseTimers[node.id]) {
-                    clearTimeout(buttonPulseTimers[node.id]);
-                }
+                const pulseTicks = Math.max(1, parseTicksParam(node.logicParam, 10));
+                buttonPulseTimers[node.id] = pulseTicks;
                 runtimeSignals[node.id] = 1;
                 recomputeAllSignals();
-                renderAll();
+                scheduleRender(false);
+                ensureSimulationLoop();
                 showToast(`${t('toastLogicActivated')}: ${node.text} (${pulseTicks}t)`);
-
-                buttonPulseTimers[node.id] = setTimeout(() => {
-                    delete buttonPulseTimers[node.id];
-                    runtimeSignals[node.id] = 0;
-                    recomputeAllSignals();
-                    renderAll();
-                }, pulseMs);
                 return true;
             }
 
             if (node.logicType === 'logic_timer') {
                 const totalTicks = parseTicksParam(node.logicParam, 40);
                 triggerTimerNode(node);
-                renderAll();
+                scheduleRender(false);
                 showToast(`${t('toastTimerStarted')} (${formatTicksDuration(totalTicks)})`);
                 return true;
             }
@@ -1652,18 +1785,18 @@
                 const isLogic = !!node.logicType;
                 const isLamp = node.logicType === 'logic_lamp';
                 const isActive = (runtimeSignals[node.id] || 0) === 1;
-                const theme = getNodeTheme(node.color || UNIFORM_LOGIC_COLOR);
+                const defaultColor = isLamp ? 'yellow' : UNIFORM_LOGIC_COLOR;
+                const effectiveColor = node.color || defaultColor;
+                const theme = getNodeTheme(effectiveColor);
                 const isSelected = selectedNodeIds.has(node.id);
                 let fillColor = theme.bg;
                 let strokeColor = theme.border;
                 if (isLamp && isActive) {
-                    const lampGlowColor = (node.color && node.color !== UNIFORM_LOGIC_COLOR)
-                        ? brightenHexColor(node.color, 1.5)
-                        : '#facc15';
-                    fillColor = (node.color && node.color !== UNIFORM_LOGIC_COLOR) ? theme.bg : '#423306';
+                    const lampGlowColor = brightenHexColor(effectiveColor, 1.5);
+                    fillColor = theme.bg;
                     strokeColor = lampGlowColor;
                 } else if (isLogic && isActive) {
-                    strokeColor = brightenHexColor(node.color || UNIFORM_LOGIC_COLOR, 1.45);
+                    strokeColor = brightenHexColor(effectiveColor, 1.45);
                 }
                 const strokeWidth = isActive && isLogic ? 3.4 : (isSelected ? 2.8 : 2);
                 svg.innerHTML = buildShapeSvgMarkup(node.shape, node.w, node.h, fillColor, strokeColor, strokeWidth);
@@ -1765,6 +1898,7 @@
                 } catch (e) {}
             }
 
+            invalidateGraphCache();
             recomputeAllSignals();
 
             view.x = Math.max(20, (window.innerWidth - 900) / 2);
@@ -1837,6 +1971,7 @@
             if (historyIndex > 0) {
                 historyIndex--;
                 state = JSON.parse(history[historyIndex]);
+                invalidateGraphCache();
                 recomputeAllSignals();
                 clearSelection();
                 renderAll();
@@ -1850,6 +1985,7 @@
             if (historyIndex < history.length - 1) {
                 historyIndex++;
                 state = JSON.parse(history[historyIndex]);
+                invalidateGraphCache();
                 recomputeAllSignals();
                 clearSelection();
                 renderAll();
@@ -1922,6 +2058,41 @@
             const pct = `${Math.round(view.scale * 100)}%`;
             if (zoomLabel) zoomLabel.textContent = pct;
             drawGrid();
+            patchRuntimeSignalsInDom(true);
+        }
+
+        function getVisibleWorldRect(marginPx = 120) {
+            const width = canvasContainer ? canvasContainer.clientWidth : window.innerWidth;
+            const height = canvasContainer ? canvasContainer.clientHeight : window.innerHeight;
+            const invScale = 1 / Math.max(0.05, view.scale);
+            return {
+                minX: (-view.x - marginPx) * invScale,
+                minY: (-view.y - marginPx) * invScale,
+                maxX: (width - view.x + marginPx) * invScale,
+                maxY: (height - view.y + marginPx) * invScale
+            };
+        }
+
+        function isNodeInViewport(node, bounds) {
+            return (
+                node.x + node.w >= bounds.minX &&
+                node.x <= bounds.maxX &&
+                node.y + node.h >= bounds.minY &&
+                node.y <= bounds.maxY
+            );
+        }
+
+        function isSegmentInViewport(x1, y1, x2, y2, bounds) {
+            const segMinX = Math.min(x1, x2);
+            const segMaxX = Math.max(x1, x2);
+            const segMinY = Math.min(y1, y2);
+            const segMaxY = Math.max(y1, y2);
+            return (
+                segMaxX >= bounds.minX &&
+                segMinX <= bounds.maxX &&
+                segMaxY >= bounds.minY &&
+                segMinY <= bounds.maxY
+            );
         }
 
         function screenToWorld(clientX, clientY) {
@@ -2487,7 +2658,7 @@
                     w: 136,
                     h: 136,
                     shape: 'circle',
-                    color: UNIFORM_LOGIC_COLOR,
+                    color: 'yellow',
                     text: t('logicLamp'),
                     logicType: 'logic_lamp'
                 };
@@ -2525,6 +2696,7 @@
             }
 
             state.nodes.push(newNode);
+            invalidateGraphCache();
             recomputeAllSignals();
             selectNode(newNode.id);
             renderAll();
@@ -2943,6 +3115,7 @@
             });
             state.wires.push(...newWires);
 
+            invalidateGraphCache();
             selectedNodeIds = nextSelected;
             syncPrimarySelection();
             recomputeAllSignals();
@@ -2952,12 +3125,110 @@
             showToast(t('toastDuplicated'));
         }
 
+        function copySelectedNodes(silent = false) {
+            if (selectedNodeIds.size === 0) return false;
+            const copiedNodes = [];
+            selectedNodeIds.forEach(id => {
+                const orig = state.nodes.find(n => n.id === id);
+                if (orig) copiedNodes.push(JSON.parse(JSON.stringify(orig)));
+            });
+            if (copiedNodes.length === 0) return false;
+
+            const copiedWires = state.wires
+                .filter(w => selectedNodeIds.has(w.from) && selectedNodeIds.has(w.to))
+                .map(w => JSON.parse(JSON.stringify(w)));
+
+            clipboardData = { nodes: copiedNodes, wires: copiedWires };
+            pasteCascadeCount = 0;
+            if (!silent) showToast(t('toastCopied'));
+            return true;
+        }
+
+        function cutSelectedNodes() {
+            if (!copySelectedNodes(true)) return;
+            const toRemove = new Set(selectedNodeIds);
+            state.nodes = state.nodes.filter(n => !toRemove.has(n.id));
+            state.wires = state.wires.filter(w => !toRemove.has(w.from) && !toRemove.has(w.to));
+            toRemove.forEach(id => {
+                delete runtimeSignals[id];
+                delete activeTimers[id];
+                delete buttonPulseTimers[id];
+            });
+            invalidateGraphCache();
+            selectedNodeIds.clear();
+            selectedNodeId = null;
+            isNodeInspectorOpen = false;
+            recomputeAllSignals();
+            updateInspectors();
+            renderAll();
+            pushHistory();
+            showToast(t('toastCut'));
+        }
+
+        function pasteClipboardNodes() {
+            if (!clipboardData || !Array.isArray(clipboardData.nodes) || clipboardData.nodes.length === 0) return;
+            pasteCascadeCount++;
+            const offset = 32 * pasteCascadeCount;
+            const idMap = new Map();
+            const nextSelected = new Set();
+
+            clipboardData.nodes.forEach(orig => {
+                const copy = {
+                    ...JSON.parse(JSON.stringify(orig)),
+                    id: generateId('node'),
+                    x: orig.x + offset,
+                    y: orig.y + offset
+                };
+                state.nodes.push(copy);
+                idMap.set(orig.id, copy.id);
+                nextSelected.add(copy.id);
+            });
+
+            (clipboardData.wires || []).forEach(w => {
+                const newFrom = idMap.get(w.from);
+                const newTo = idMap.get(w.to);
+                if (newFrom && newTo) {
+                    state.wires.push({
+                        ...JSON.parse(JSON.stringify(w)),
+                        id: generateId('wire'),
+                        from: newFrom,
+                        to: newTo
+                    });
+                }
+            });
+
+            selectedNodeIds = nextSelected;
+            selectedWireId = null;
+            invalidateGraphCache();
+            syncPrimarySelection();
+            recomputeAllSignals();
+            updateInspectors();
+            renderAll();
+            pushHistory();
+            showToast(t('toastPasted'));
+        }
+
+        function selectAllNodes() {
+            if (state.nodes.length === 0) return;
+            selectedNodeIds = new Set(state.nodes.map(n => n.id));
+            selectedWireId = null;
+            syncPrimarySelection();
+            updateInspectors();
+            renderAll();
+            showToast(t('toastSelectedAll'));
+        }
+
         function deleteSelected() {
             if (selectedNodeIds.size > 0) {
                 const toRemove = new Set(selectedNodeIds);
                 state.nodes = state.nodes.filter(n => !toRemove.has(n.id));
                 state.wires = state.wires.filter(w => !toRemove.has(w.from) && !toRemove.has(w.to));
-                toRemove.forEach(id => delete runtimeSignals[id]);
+                toRemove.forEach(id => {
+                    delete runtimeSignals[id];
+                    delete activeTimers[id];
+                    delete buttonPulseTimers[id];
+                });
+                invalidateGraphCache();
                 selectedNodeIds.clear();
                 selectedNodeId = null;
                 isNodeInspectorOpen = false;
@@ -2968,6 +3239,7 @@
                 showToast(t('toastBlockDeleted'));
             } else if (selectedWireId) {
                 state.wires = state.wires.filter(w => w.id !== selectedWireId);
+                invalidateGraphCache();
                 selectedWireId = null;
                 recomputeAllSignals();
                 updateInspectors();
@@ -3119,19 +3391,25 @@
 
         function renderNodes() {
             nodesLayer.innerHTML = '';
+            const visibleBounds = getVisibleWorldRect(120);
 
             state.nodes.forEach(node => {
                 const isLogic = !!node.logicType;
                 const isLamp = node.logicType === 'logic_lamp';
                 const isActive = (runtimeSignals[node.id] || 0) === 1;
-                const theme = getNodeTheme(node.color || UNIFORM_LOGIC_COLOR);
+                const isVisible = isNodeInViewport(node, visibleBounds);
+                const defaultColor = isLamp ? 'yellow' : UNIFORM_LOGIC_COLOR;
+                const effectiveColor = node.color || defaultColor;
+                const theme = getNodeTheme(effectiveColor);
                 const isSelected = selectedNodeIds.has(node.id);
                 const isEditing = node.id === editingNodeId;
                 const fontSize = node.fontSize || 12;
 
                 const wrapper = document.createElement('div');
                 wrapper.id = `node-${node.id}`;
-                wrapper.className = `node-wrapper absolute group select-none ${isLogic && isActive && !isLamp ? 'logic-active-node' : ''}`;
+                wrapper.dataset.sigActive = isActive ? '1' : '0';
+                wrapper.dataset.inView = isVisible ? '1' : '0';
+                wrapper.className = `node-wrapper absolute group select-none ${isVisible && isLogic && isActive && !isLamp ? 'logic-active-node' : ''}`;
                 wrapper.style.left = `${node.x}px`;
                 wrapper.style.top = `${node.y}px`;
                 wrapper.style.width = `${node.w}px`;
@@ -3140,24 +3418,26 @@
                 let fillColor = theme.bg;
                 let strokeColor = theme.border;
                 let textColor = theme.text;
-                let filterGlow = isSelected
-                    ? `drop-shadow(0 0 10px ${theme.border})`
-                    : `drop-shadow(0 8px 16px rgba(0, 0, 0, 0.55))`;
+                let filterGlow = !isVisible
+                    ? 'none'
+                    : (isSelected
+                        ? `drop-shadow(0 0 10px ${theme.border})`
+                        : `drop-shadow(0 8px 16px rgba(0, 0, 0, 0.55))`);
 
                 if (isLamp && isActive) {
-                    const lampGlowColor = (node.color && node.color !== UNIFORM_LOGIC_COLOR)
-                        ? brightenHexColor(node.color, 1.5)
-                        : '#facc15';
-                    fillColor = (node.color && node.color !== UNIFORM_LOGIC_COLOR)
-                        ? theme.bg
-                        : '#423306';
+                    const lampGlowColor = brightenHexColor(effectiveColor, 1.5);
+                    fillColor = theme.bg;
                     strokeColor = lampGlowColor;
                     textColor = '#ffffff';
-                    filterGlow = `drop-shadow(0 0 26px ${lampGlowColor}) drop-shadow(0 0 12px ${lampGlowColor}) drop-shadow(0 0 4px #ffffff)`;
+                    filterGlow = isVisible
+                        ? `drop-shadow(0 0 26px ${lampGlowColor}) drop-shadow(0 0 12px ${lampGlowColor}) drop-shadow(0 0 4px #ffffff)`
+                        : 'none';
                 } else if (isLogic && isActive) {
-                    const activeColor = brightenHexColor(node.color || UNIFORM_LOGIC_COLOR, 1.45);
+                    const activeColor = brightenHexColor(effectiveColor, 1.45);
                     strokeColor = activeColor;
-                    filterGlow = `drop-shadow(0 0 24px ${activeColor}) drop-shadow(0 0 11px ${activeColor}) drop-shadow(0 0 3px #ffffff)`;
+                    filterGlow = isVisible
+                        ? `drop-shadow(0 0 24px ${activeColor}) drop-shadow(0 0 11px ${activeColor}) drop-shadow(0 0 3px #ffffff)`
+                        : 'none';
                 }
 
                 const strokeWidth = isActive && isLogic ? 3.4 : (isSelected ? 2.8 : 2);
@@ -3168,18 +3448,18 @@
                     const mode = node.logicMode || 'AND';
                     const sig = isActive ? '1' : '0';
                     const badgeBorder = isActive ? 'border-sky-400 text-sky-300' : 'border-slate-600/80 text-slate-300';
-                    logicBadgeHtml = `<span class="mt-1 px-1.5 py-0.5 rounded bg-slate-900/90 border ${badgeBorder} text-[9px] font-mono-tech font-semibold tracking-wider pointer-events-none">${escapeHtml(mode)} • ${sig}</span>`;
+                    logicBadgeHtml = `<span class="logic-node-badge mt-1 px-1.5 py-0.5 rounded bg-slate-900/90 border ${badgeBorder} text-[9px] font-mono-tech font-semibold tracking-wider pointer-events-none">${escapeHtml(mode)} • ${sig}</span>`;
                 } else if (node.logicType === 'logic_timer') {
                     const timerEntry = activeTimers[node.id];
                     const totalTicks = parseTicksParam(node.logicParam, 40);
                     const paramText = timerEntry
                         ? `⏳ ${timerEntry.remainingTicks}t`
                         : formatTicksDuration(totalTicks);
-                    logicBadgeHtml = `<span class="mt-1 px-1.5 py-0.5 rounded bg-slate-900/90 border border-slate-600/80 text-[9px] font-mono-tech text-slate-300 pointer-events-none">${escapeHtml(paramText)}</span>`;
+                    logicBadgeHtml = `<span class="logic-node-badge mt-1 px-1.5 py-0.5 rounded bg-slate-900/90 border border-slate-600/80 text-[9px] font-mono-tech text-slate-300 pointer-events-none">${escapeHtml(paramText)}</span>`;
                 } else if (node.logicType === 'logic_toggle') {
                     const toggleState = isActive ? 'ON • 1' : 'OFF • 0';
                     const badgeBorder = isActive ? 'border-sky-400 text-sky-300' : 'border-slate-600/80 text-slate-300';
-                    logicBadgeHtml = `<span class="mt-1 px-1.5 py-0.5 rounded bg-slate-900/90 border ${badgeBorder} text-[9px] font-mono-tech font-semibold pointer-events-none">${toggleState}</span>`;
+                    logicBadgeHtml = `<span class="logic-node-badge mt-1 px-1.5 py-0.5 rounded bg-slate-900/90 border ${badgeBorder} text-[9px] font-mono-tech font-semibold pointer-events-none">${toggleState}</span>`;
                 } else if (node.logicType === 'logic_button') {
                     const isHold = node.buttonMode === 'hold';
                     const pulseTicks = parseTicksParam(node.logicParam, 10);
@@ -3187,10 +3467,15 @@
                         ? (isActive ? 'HOLD • 1' : t('holdBadge'))
                         : (isActive ? 'PULSE • 1' : formatTicksDuration(pulseTicks));
                     const badgeBorder = isActive ? 'border-sky-400 text-sky-300' : 'border-slate-600/80 text-slate-300';
-                    logicBadgeHtml = `<span class="mt-1 px-1.5 py-0.5 rounded bg-slate-900/90 border ${badgeBorder} text-[9px] font-mono-tech pointer-events-none">${escapeHtml(btnState)}</span>`;
+                    logicBadgeHtml = `<span class="logic-node-badge mt-1 px-1.5 py-0.5 rounded bg-slate-900/90 border ${badgeBorder} text-[9px] font-mono-tech pointer-events-none">${escapeHtml(btnState)}</span>`;
                 } else if (isLamp) {
-                    const lampIconClass = isActive ? 'fa-solid fa-lightbulb text-yellow-300' : 'fa-regular fa-lightbulb text-slate-400';
-                    logicBadgeHtml = `<span class="mt-1 flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-900/90 border ${isActive ? 'border-yellow-400 text-yellow-200' : 'border-slate-600/80 text-slate-400'} text-[9px] font-mono-tech pointer-events-none"><i class="${lampIconClass}"></i>${isActive ? 'ON' : 'OFF'}</span>`;
+                    const lampGlowColor = brightenHexColor(effectiveColor, 1.4);
+                    const lampIconClass = isActive ? 'fa-solid fa-lightbulb' : 'fa-regular fa-lightbulb text-slate-400';
+                    const badgeStyle = isActive
+                        ? `border-color: ${lampGlowColor}; color: ${lampGlowColor};`
+                        : '';
+                    const iconStyle = isActive ? `color: ${lampGlowColor};` : '';
+                    logicBadgeHtml = `<span class="logic-node-badge mt-1 flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-900/90 border ${isActive ? '' : 'border-slate-600/80 text-slate-400'} text-[9px] font-mono-tech pointer-events-none" style="${badgeStyle}"><i class="${lampIconClass}" style="${iconStyle}"></i>${isActive ? 'ON' : 'OFF'}</span>`;
                 }
 
                 const paddingClass = node.shape === 'diamond' ? 'px-7 py-4' : 'px-3.5 py-2';
@@ -3444,6 +3729,7 @@
             if (existingIndex !== -1) {
                 const removedWire = state.wires[existingIndex];
                 state.wires.splice(existingIndex, 1);
+                invalidateGraphCache();
                 if (selectedWireId === removedWire.id) {
                     selectedWireId = null;
                     updateInspectors();
@@ -3463,6 +3749,7 @@
             };
 
             state.wires.push(newWire);
+            invalidateGraphCache();
             recomputeAllSignals();
             selectWire(newWire.id);
             pushHistory();
@@ -3484,6 +3771,7 @@
 
         function renderWires() {
             wiresGroup.innerHTML = '';
+            const visibleBounds = getVisibleWorldRect(120);
             const arrowsLayer = document.createElementNS('http://www.w3.org/2000/svg', 'g');
             arrowsLayer.style.pointerEvents = 'none';
 
@@ -3501,7 +3789,7 @@
 
                 const p1 = getNodeCenter(fromNode);
                 const p2Center = getNodeCenter(toNode);
-
+                const isWireVisible = isSegmentInViewport(p1.x, p1.y, p2Center.x, p2Center.y, visibleBounds);
                 const key = [wire.from, wire.to].sort().join('::');
                 const siblings = pairGroups[key];
                 const idx = siblings.indexOf(wire);
@@ -3536,7 +3824,9 @@
                 const strokeColor = isSignalHigh ? activeWireColor : (isSelected ? '#38bdf8' : baseWireColor);
 
                 const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-                if (isSignalHigh) {
+                g.id = `wire-group-${wire.id}`;
+                g.dataset.inView = isWireVisible ? '1' : '0';
+                if (isSignalHigh && isWireVisible) {
                     g.style.filter = `drop-shadow(0 0 8px ${activeWireColor}) drop-shadow(0 0 3px ${activeWireColor})`;
                 }
 
@@ -3559,6 +3849,7 @@
                 }, { passive: true });
 
                 const visiblePath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                visiblePath.id = `wire-path-${wire.id}`;
                 visiblePath.setAttribute('d', d);
                 visiblePath.setAttribute('fill', 'none');
                 visiblePath.setAttribute('stroke', strokeColor);
@@ -3575,8 +3866,8 @@
                 if (tangLen > 2) {
                     const ux = tangX / tangLen;
                     const uy = tangY / tangLen;
-                    const arrowLen = 13;
-                    const arrowHalfW = 6.2;
+                    const arrowLen = 12;
+                    const arrowHalfW = 5.4;
                     const bx = tip.x - ux * arrowLen;
                     const by = tip.y - uy * arrowLen;
                     const lx = bx - uy * arrowHalfW;
@@ -3585,12 +3876,12 @@
                     const ry = by - ux * arrowHalfW;
 
                     const arrowPoly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+                    arrowPoly.id = `wire-arrow-${wire.id}`;
                     arrowPoly.setAttribute('points', `${tip.x},${tip.y} ${lx},${ly} ${rx},${ry}`);
                     arrowPoly.setAttribute('fill', isSignalHigh ? '#ffffff' : strokeColor);
                     arrowPoly.setAttribute('stroke', '#0f131a');
-                    arrowPoly.setAttribute('stroke-width', '1.8');
+                    arrowPoly.setAttribute('stroke-width', '1.4');
                     arrowPoly.setAttribute('stroke-linejoin', 'round');
-                    arrowPoly.style.pointerEvents = 'none';
                     arrowsLayer.appendChild(arrowPoly);
                 }
 
@@ -3643,6 +3934,147 @@
             wiresGroup.appendChild(arrowsLayer);
         }
 
+        function patchRuntimeSignalsInDom(forceViewportSync = false) {
+            const visibleBounds = getVisibleWorldRect(120);
+
+            // Update only nodes currently visible in the viewport; off-screen logic still computes normally
+            for (let i = 0; i < state.nodes.length; i++) {
+                const node = state.nodes[i];
+                const isVisible = isNodeInViewport(node, visibleBounds);
+                const el = document.getElementById(`node-${node.id}`);
+                if (!el) continue;
+
+                const wasVisible = el.dataset.inView === '1';
+                el.dataset.inView = isVisible ? '1' : '0';
+
+                if (!isVisible) {
+                    if (wasVisible) {
+                        el.classList.remove('logic-active-node');
+                        const svg = el.querySelector('svg');
+                        if (svg) svg.style.filter = 'none';
+                    }
+                    continue;
+                }
+
+                const isSelected = selectedNodeIds.has(node.id);
+                const defaultColor = node.logicType === 'logic_lamp' ? 'yellow' : UNIFORM_LOGIC_COLOR;
+                const effectiveColor = node.color || defaultColor;
+                const theme = getNodeTheme(effectiveColor);
+                if (!node.logicType) {
+                    if (forceViewportSync && !wasVisible) {
+                        const svg = el.querySelector('svg');
+                        if (svg) {
+                            svg.style.filter = isSelected
+                                ? `drop-shadow(0 0 10px ${theme.border})`
+                                : `drop-shadow(0 8px 16px rgba(0, 0, 0, 0.55))`;
+                        }
+                    }
+                    continue;
+                }
+
+                const isLamp = node.logicType === 'logic_lamp';
+                const isActive = (runtimeSignals[node.id] || 0) === 1;
+                const prevActive = el.dataset.sigActive === '1';
+                const timerEntry = activeTimers[node.id];
+
+                if (prevActive !== isActive || timerEntry || (forceViewportSync && !wasVisible)) {
+                    el.dataset.sigActive = isActive ? '1' : '0';
+                    if (!isLamp) {
+                        el.classList.toggle('logic-active-node', isActive);
+                    }
+                    syncNodeGeometryInDom(node);
+
+                    const svg = el.querySelector('svg');
+                    if (svg) {
+                        if (isLamp && isActive) {
+                            const lampGlowColor = brightenHexColor(effectiveColor, 1.5);
+                            svg.style.filter = `drop-shadow(0 0 26px ${lampGlowColor}) drop-shadow(0 0 12px ${lampGlowColor}) drop-shadow(0 0 4px #ffffff)`;
+                        } else if (isActive) {
+                            const activeColor = brightenHexColor(effectiveColor, 1.45);
+                            svg.style.filter = `drop-shadow(0 0 24px ${activeColor}) drop-shadow(0 0 11px ${activeColor}) drop-shadow(0 0 3px #ffffff)`;
+                        } else {
+                            svg.style.filter = isSelected
+                                ? `drop-shadow(0 0 10px ${theme.border})`
+                                : `drop-shadow(0 8px 16px rgba(0, 0, 0, 0.55))`;
+                        }
+                    }
+
+                    const badgeEl = el.querySelector('.logic-node-badge');
+                    if (badgeEl) {
+                        if (node.logicType === 'logic_gate') {
+                            const mode = node.logicMode || 'AND';
+                            badgeEl.textContent = `${mode} • ${isActive ? '1' : '0'}`;
+                            badgeEl.className = `logic-node-badge mt-1 px-1.5 py-0.5 rounded bg-slate-900/90 border ${isActive ? 'border-sky-400 text-sky-300' : 'border-slate-600/80 text-slate-300'} text-[9px] font-mono-tech font-semibold tracking-wider pointer-events-none`;
+                        } else if (node.logicType === 'logic_timer') {
+                            const totalTicks = parseTicksParam(node.logicParam, 40);
+                            badgeEl.textContent = timerEntry ? `⏳ ${timerEntry.remainingTicks}t` : formatTicksDuration(totalTicks);
+                        } else if (node.logicType === 'logic_toggle') {
+                            badgeEl.textContent = isActive ? 'ON • 1' : 'OFF • 0';
+                            badgeEl.className = `logic-node-badge mt-1 px-1.5 py-0.5 rounded bg-slate-900/90 border ${isActive ? 'border-sky-400 text-sky-300' : 'border-slate-600/80 text-slate-300'} text-[9px] font-mono-tech font-semibold pointer-events-none`;
+                        } else if (node.logicType === 'logic_button') {
+                            const isHold = node.buttonMode === 'hold';
+                            const pulseTicks = parseTicksParam(node.logicParam, 10);
+                            badgeEl.textContent = isHold ? (isActive ? 'HOLD • 1' : t('holdBadge')) : (isActive ? 'PULSE • 1' : formatTicksDuration(pulseTicks));
+                            badgeEl.className = `logic-node-badge mt-1 px-1.5 py-0.5 rounded bg-slate-900/90 border ${isActive ? 'border-sky-400 text-sky-300' : 'border-slate-600/80 text-slate-300'} text-[9px] font-mono-tech pointer-events-none`;
+                        } else if (isLamp) {
+                            const lampGlowColor = brightenHexColor(effectiveColor, 1.4);
+                            badgeEl.className = `logic-node-badge mt-1 flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-900/90 border ${isActive ? '' : 'border-slate-600/80 text-slate-400'} text-[9px] font-mono-tech pointer-events-none`;
+                            badgeEl.style.borderColor = isActive ? lampGlowColor : '';
+                            badgeEl.style.color = isActive ? lampGlowColor : '';
+                            badgeEl.innerHTML = `<i class="${isActive ? 'fa-solid fa-lightbulb' : 'fa-regular fa-lightbulb text-slate-400'}" style="${isActive ? `color: ${lampGlowColor};` : ''}"></i>${isActive ? 'ON' : 'OFF'}`;
+                        }
+                    }
+                }
+            }
+
+            for (let i = 0; i < state.wires.length; i++) {
+                const wire = state.wires[i];
+                const g = document.getElementById(`wire-group-${wire.id}`);
+                const path = document.getElementById(`wire-path-${wire.id}`);
+                const arrow = document.getElementById(`wire-arrow-${wire.id}`);
+                if (!g || !path) continue;
+
+                const fromNode = nodeByIdMap.get(wire.from);
+                const toNode = nodeByIdMap.get(wire.to);
+                const isWireVisible = (fromNode && toNode)
+                    ? isSegmentInViewport(
+                        fromNode.x + fromNode.w / 2,
+                        fromNode.y + fromNode.h / 2,
+                        toNode.x + toNode.w / 2,
+                        toNode.y + toNode.h / 2,
+                        visibleBounds
+                    )
+                    : true;
+
+                const wasWireVisible = g.dataset.inView === '1';
+                g.dataset.inView = isWireVisible ? '1' : '0';
+
+                if (!isWireVisible) {
+                    if (wasWireVisible) {
+                        g.style.filter = '';
+                    }
+                    continue;
+                }
+
+                const isSelected = wire.id === selectedWireId;
+                const isSignalHigh = (runtimeSignals[wire.from] || 0) === 1;
+                const prevHigh = g.dataset.sigHigh === '1';
+                if (prevHigh === isSignalHigh && !(forceViewportSync && !wasWireVisible)) continue;
+
+                g.dataset.sigHigh = isSignalHigh ? '1' : '0';
+                const baseWireColor = wire.color || '#ffffff';
+                const activeWireColor = brightenHexColor(baseWireColor, 1.45);
+                const strokeColor = isSignalHigh ? activeWireColor : (isSelected ? '#38bdf8' : baseWireColor);
+
+                g.style.filter = isSignalHigh ? `drop-shadow(0 0 8px ${activeWireColor}) drop-shadow(0 0 3px ${activeWireColor})` : '';
+                path.setAttribute('stroke', strokeColor);
+                path.setAttribute('stroke-width', isSelected || isSignalHigh ? '3' : '2');
+                if (arrow) {
+                    arrow.setAttribute('fill', isSignalHigh ? '#ffffff' : strokeColor);
+                }
+            }
+        }
+
         function renderAll() {
             renderNodes();
             renderWires();
@@ -3687,6 +4119,7 @@
                     const parsed = JSON.parse(cleanText);
                     if (parsed && Array.isArray(parsed.nodes) && Array.isArray(parsed.wires)) {
                         state = parsed;
+                        invalidateGraphCache();
                         recomputeAllSignals();
                         clearSelection();
                         renderAll();
@@ -3713,6 +4146,9 @@
 
         function confirmClearCanvas() {
             state = { nodes: [], wires: [] };
+            for (const id in activeTimers) delete activeTimers[id];
+            for (const id in buttonPulseTimers) delete buttonPulseTimers[id];
+            invalidateGraphCache();
             recomputeAllSignals();
             clearSelection();
             renderAll();
@@ -3764,13 +4200,36 @@
                 if (targetId && activateLogicNode(targetId)) {
                     e.preventDefault();
                 }
-            } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+            } else if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.code === 'KeyZ' || e.key.toLowerCase() === 'z' || e.key.toLowerCase() === 'я')) {
                 e.preventDefault();
                 if (e.shiftKey) redo();
                 else undo();
-            } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+            } else if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.code === 'KeyY' || e.key.toLowerCase() === 'y' || e.key.toLowerCase() === 'н')) {
                 e.preventDefault();
                 redo();
+            } else if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.code === 'KeyC' || e.key.toLowerCase() === 'c' || e.key.toLowerCase() === 'с')) {
+                if (selectedNodeIds.size > 0) {
+                    e.preventDefault();
+                    copySelectedNodes();
+                }
+            } else if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.code === 'KeyX' || e.key.toLowerCase() === 'x' || e.key.toLowerCase() === 'ч')) {
+                if (selectedNodeIds.size > 0) {
+                    e.preventDefault();
+                    cutSelectedNodes();
+                }
+            } else if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.code === 'KeyV' || e.key.toLowerCase() === 'v' || e.key.toLowerCase() === 'м')) {
+                if (clipboardData && clipboardData.nodes.length > 0) {
+                    e.preventDefault();
+                    pasteClipboardNodes();
+                }
+            } else if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.code === 'KeyD' || e.key.toLowerCase() === 'd' || e.key.toLowerCase() === 'в')) {
+                if (selectedNodeIds.size > 0) {
+                    e.preventDefault();
+                    duplicateSelectedNode();
+                }
+            } else if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.code === 'KeyA' || e.key.toLowerCase() === 'a' || e.key.toLowerCase() === 'ф')) {
+                e.preventDefault();
+                selectAllNodes();
             } else if (e.key === 'Delete' || e.key === 'Backspace') {
                 if (selectedNodeIds.size > 0 || selectedWireId) {
                     e.preventDefault();
