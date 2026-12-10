@@ -122,6 +122,22 @@
             </label>
         </div>
 
+        <!-- Active / Glow color swatches and arbitrary RGB color picker for logic blocks -->
+        <div id="glowColorSection" class="hidden flex items-center gap-1.5">
+            <div class="h-6 w-[1px] bg-slate-800 mr-1"></div>
+            <span data-i18n="glowColorLabel" class="text-[11px] font-semibold uppercase tracking-wider text-amber-300 mr-1">Свечение:</span>
+            <button type="button" onclick="changeSelectedGlowColor('cyan')" data-i18n-title="colorCyan" class="w-5 h-5 rounded-full bg-[#0284c7] border-2 border-[#38bdf8] hover:scale-110 transition" title="Light Blue / Cyan"></button>
+            <button type="button" onclick="changeSelectedGlowColor('yellow')" data-i18n-title="colorYellow" class="w-5 h-5 rounded-full bg-[#ca8a04] border-2 border-[#facc15] hover:scale-110 transition" title="Yellow"></button>
+            <button type="button" onclick="changeSelectedGlowColor('green')" data-i18n-title="colorGreen" class="w-5 h-5 rounded-full bg-[#16a34a] border-2 border-[#4ade80] hover:scale-110 transition" title="Green"></button>
+            <button type="button" onclick="changeSelectedGlowColor('rose')" data-i18n-title="colorRed" class="w-5 h-5 rounded-full bg-[#be123c] border-2 border-[#f43f5e] hover:scale-110 transition" title="Red"></button>
+            <button type="button" onclick="changeSelectedGlowColor('violet')" data-i18n-title="colorPurple" class="w-5 h-5 rounded-full bg-[#6d28d9] border-2 border-[#8b5cf6] hover:scale-110 transition" title="Purple"></button>
+            <button type="button" onclick="changeSelectedGlowColor('brightGray')" data-i18n-title="colorBrightGray" class="w-5 h-5 rounded-full bg-[#94a3b8] border-2 border-[#e2e8f0] hover:scale-110 transition" title="White / Bright Gray"></button>
+
+            <label data-i18n-title="colorRgb" title="Pick any RGB glow color" class="relative w-5 h-5 rounded-full border-2 border-amber-200 hover:scale-110 transition cursor-pointer overflow-hidden flex items-center justify-center shadow-sm" style="background: conic-gradient(from 0deg, #ff0040, #ff8000, #ffff00, #00ff40, #00ffff, #0040ff, #8000ff, #ff0040);">
+                <input type="color" id="rgbGlowColorPicker" oninput="changeSelectedCustomGlowColor(this.value)" onchange="pushHistory()" class="opacity-0 absolute inset-0 w-full h-full cursor-pointer">
+            </label>
+        </div>
+
         <div id="shapeColorDivider" class="h-6 w-[1px] bg-slate-800"></div>
 
         <!-- Text size controls -->
@@ -355,6 +371,20 @@
                         <button type="button" onclick="changeSelectedFontSize(2)" class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center justify-center">+</button>
                     </div>
 
+                    <!-- Mobile active / glow color picker for logic blocks -->
+                    <div id="mobileGlowColorControls" class="hidden flex flex-wrap items-center justify-center gap-1.5 pt-1 border-t border-slate-800/70">
+                        <span data-i18n="glowColorLabel" class="text-[10px] font-semibold uppercase tracking-wider text-amber-300 mr-0.5">Свечение:</span>
+                        <button type="button" onclick="changeSelectedGlowColor('cyan')" class="w-4 h-4 rounded-full bg-[#0284c7] border border-[#38bdf8]"></button>
+                        <button type="button" onclick="changeSelectedGlowColor('yellow')" class="w-4 h-4 rounded-full bg-[#ca8a04] border border-[#facc15]"></button>
+                        <button type="button" onclick="changeSelectedGlowColor('green')" class="w-4 h-4 rounded-full bg-[#16a34a] border border-[#4ade80]"></button>
+                        <button type="button" onclick="changeSelectedGlowColor('rose')" class="w-4 h-4 rounded-full bg-[#be123c] border border-[#f43f5e]"></button>
+                        <button type="button" onclick="changeSelectedGlowColor('violet')" class="w-4 h-4 rounded-full bg-[#6d28d9] border border-[#8b5cf6]"></button>
+                        <button type="button" onclick="changeSelectedGlowColor('brightGray')" class="w-4 h-4 rounded-full bg-[#94a3b8] border border-[#e2e8f0]"></button>
+                        <label class="relative w-4 h-4 rounded-full border border-amber-200 cursor-pointer overflow-hidden flex items-center justify-center" style="background: conic-gradient(from 0deg, #ff0040, #ff8000, #ffff00, #00ff40, #00ffff, #0040ff, #8000ff, #ff0040);">
+                            <input type="color" id="mobileRgbGlowColorPicker" oninput="changeSelectedCustomGlowColor(this.value)" onchange="pushHistory()" class="opacity-0 absolute inset-0 w-full h-full cursor-pointer">
+                        </label>
+                    </div>
+
                     <!-- Individual logic mode / parameter controls for selected logic block -->
                     <div id="mobileLogicControls" class="hidden flex flex-wrap items-center justify-center gap-1.5 pt-1 border-t border-slate-800/70">
                         <div id="mobileLogicGateModes" class="hidden flex flex-wrap items-center justify-center gap-1">
@@ -572,6 +602,7 @@
                 clearTitle: 'Очистить всё поле',
                 shapeLabel: 'Форма:',
                 colorLabel: 'Цвет:',
+                glowColorLabel: 'Свечение:',
                 fontSizeLabel: 'Шрифт:',
                 fontSmallerTitle: 'Уменьшить текст',
                 fontLargerTitle: 'Увеличить текст',
@@ -581,6 +612,8 @@
                 colorCyan: 'Голубой',
                 colorYellow: 'Жёлтый',
                 colorGreen: 'Зелёный',
+                colorRed: 'Красный',
+                colorPurple: 'Фиолетовый',
                 colorRgb: 'Выбрать любой RGB цвет',
                 editText: 'Текст',
                 duplicateTitle: 'Дублировать блок',
@@ -677,6 +710,7 @@
                 clearTitle: 'Clear entire canvas',
                 shapeLabel: 'Shape:',
                 colorLabel: 'Color:',
+                glowColorLabel: 'Glow:',
                 fontSizeLabel: 'Font:',
                 fontSmallerTitle: 'Decrease text size',
                 fontLargerTitle: 'Increase text size',
@@ -686,6 +720,8 @@
                 colorCyan: 'Light Blue / Cyan',
                 colorYellow: 'Yellow',
                 colorGreen: 'Green',
+                colorRed: 'Red',
+                colorPurple: 'Purple',
                 colorRgb: 'Pick any RGB color',
                 editText: 'Text',
                 duplicateTitle: 'Duplicate block',
@@ -782,6 +818,7 @@
                 clearTitle: 'Очистити все поле',
                 shapeLabel: 'Форма:',
                 colorLabel: 'Колір:',
+                glowColorLabel: 'Світіння:',
                 fontSizeLabel: 'Шрифт:',
                 fontSmallerTitle: 'Зменшити текст',
                 fontLargerTitle: 'Збільшити текст',
@@ -791,6 +828,8 @@
                 colorCyan: 'Блакитний',
                 colorYellow: 'Жовтий',
                 colorGreen: 'Зелений',
+                colorRed: 'Червоний',
+                colorPurple: 'Фіолетовий',
                 colorRgb: 'Обрати будь-який RGB колір',
                 editText: 'Текст',
                 duplicateTitle: 'Дублювати блок',
@@ -887,6 +926,7 @@
                 clearTitle: '清空整个画布',
                 shapeLabel: '形状：',
                 colorLabel: '颜色：',
+                glowColorLabel: '发光色：',
                 fontSizeLabel: '字号：',
                 fontSmallerTitle: '减小字号',
                 fontLargerTitle: '增大字号',
@@ -896,6 +936,8 @@
                 colorCyan: '浅蓝色',
                 colorYellow: '黄色',
                 colorGreen: '绿色',
+                colorRed: '红色',
+                colorPurple: '紫色',
                 colorRgb: '选择任意 RGB 颜色',
                 editText: '文本',
                 duplicateTitle: '复制模块',
@@ -1525,7 +1567,6 @@
 
         function triggerTimerNode(node) {
             const totalTicks = Math.max(1, parseTicksParam(node.logicParam, 40));
-            const pulseTicks = Math.max(2, Math.round(ticksPerSecond * 0.12));
             activeTimers[node.id] = {
                 remainingTicks: totalTicks,
                 pulseTicksRemaining: 0,
@@ -1756,18 +1797,34 @@
             const mid = getTouchMidpoint(touches[0], touches[1]);
             const dist = Math.max(10, getTouchDistance(touches[0], touches[1]));
             activeTouchMode = 'two_finger_pan_zoom';
-            groupDragState = null;
-            resizingState = null;
-            touchSingleDrag = null;
-            marqueeState = null;
-            selectionBox.classList.add('hidden');
             twoFingerStart = {
                 midX: mid.x,
                 midY: mid.y,
                 dist,
+                scale: view.scale,
                 viewX: view.x,
-                viewY: view.y,
-                scale: view.scale
+                viewY: view.y
+            };
+        }
+
+        function getDefaultGlowColor(node) {
+            if (node && node.glowColor) return node.glowColor;
+            if (node && node.logicType === 'logic_lamp') return 'yellow';
+            return 'cyan';
+        }
+
+        function getActiveNodeVisuals(node) {
+            const baseColor = node.color || UNIFORM_LOGIC_COLOR;
+            const baseTheme = getNodeTheme(baseColor);
+            const glowKey = getDefaultGlowColor(node);
+            const glowTheme = getNodeTheme(glowKey);
+            const glowColor = brightenHexColor(glowKey, 1.38);
+            return {
+                baseColor,
+                baseTheme,
+                glowKey,
+                glowTheme,
+                glowColor
             };
         }
 
@@ -1783,20 +1840,14 @@
             const svg = el.querySelector('svg');
             if (svg) {
                 const isLogic = !!node.logicType;
-                const isLamp = node.logicType === 'logic_lamp';
                 const isActive = (runtimeSignals[node.id] || 0) === 1;
-                const defaultColor = isLamp ? 'yellow' : UNIFORM_LOGIC_COLOR;
-                const effectiveColor = node.color || defaultColor;
-                const theme = getNodeTheme(effectiveColor);
+                const { baseTheme, glowTheme, glowColor } = getActiveNodeVisuals(node);
                 const isSelected = selectedNodeIds.has(node.id);
-                let fillColor = theme.bg;
-                let strokeColor = theme.border;
-                if (isLamp && isActive) {
-                    const lampGlowColor = brightenHexColor(effectiveColor, 1.5);
-                    fillColor = theme.bg;
-                    strokeColor = lampGlowColor;
-                } else if (isLogic && isActive) {
-                    strokeColor = brightenHexColor(effectiveColor, 1.45);
+                let fillColor = baseTheme.bg;
+                let strokeColor = baseTheme.border;
+                if (isLogic && isActive) {
+                    fillColor = glowTheme.bg;
+                    strokeColor = glowColor;
                 }
                 const strokeWidth = isActive && isLogic ? 3.4 : (isSelected ? 2.8 : 2);
                 svg.innerHTML = buildShapeSvgMarkup(node.shape, node.w, node.h, fillColor, strokeColor, strokeWidth);
@@ -1864,6 +1915,7 @@
                     const parsed = JSON.parse(res.data);
                     if (parsed && Array.isArray(parsed.nodes) && Array.isArray(parsed.wires)) {
                         state = parsed;
+                        invalidateGraphCache();
                         recomputeAllSignals();
                         history = [JSON.stringify(state)];
                         historyIndex = 0;
@@ -2614,6 +2666,7 @@
                     h: 84,
                     shape: 'pill',
                     color: UNIFORM_LOGIC_COLOR,
+                    glowColor: 'cyan',
                     text: t('logicButton'),
                     logicType: 'logic_button',
                     logicParam: '10',
@@ -2626,6 +2679,7 @@
                     h: 84,
                     shape: 'pill',
                     color: UNIFORM_LOGIC_COLOR,
+                    glowColor: 'cyan',
                     text: t('logicToggle'),
                     logicType: 'logic_toggle',
                     logicParam: 'OFF'
@@ -2637,6 +2691,7 @@
                     h: 88,
                     shape: 'rect',
                     color: UNIFORM_LOGIC_COLOR,
+                    glowColor: 'cyan',
                     text: t('logicTimer'),
                     logicType: 'logic_timer',
                     logicParam: '40'
@@ -2648,6 +2703,7 @@
                     h: 98,
                     shape: 'rect',
                     color: UNIFORM_LOGIC_COLOR,
+                    glowColor: 'cyan',
                     text: 'AND',
                     logicType: 'logic_gate',
                     logicMode: 'AND'
@@ -2658,7 +2714,8 @@
                     w: 136,
                     h: 136,
                     shape: 'circle',
-                    color: 'yellow',
+                    color: UNIFORM_LOGIC_COLOR,
+                    glowColor: 'yellow',
                     text: t('logicLamp'),
                     logicType: 'logic_lamp'
                 };
@@ -2690,6 +2747,7 @@
             };
             if (dims.logicType) {
                 newNode.logicType = dims.logicType;
+                if (dims.glowColor) newNode.glowColor = dims.glowColor;
                 if (dims.logicMode) newNode.logicMode = dims.logicMode;
                 if (dims.logicParam !== undefined) newNode.logicParam = dims.logicParam;
                 if (dims.buttonMode) newNode.buttonMode = dims.buttonMode;
@@ -2748,6 +2806,7 @@
             const paramLabel = document.getElementById('logicParamLabel');
             const paramInput = document.getElementById('logicParamInput');
             const shapeColorSection = document.getElementById('shapeColorSection');
+            const glowColorSection = document.getElementById('glowColorSection');
             const shapeColorDivider = document.getElementById('shapeColorDivider');
             const fontSizeValue = document.getElementById('fontSizeValue');
 
@@ -2755,6 +2814,7 @@
             const mobileElementTitle = document.getElementById('mobileElementTitle');
             const mobileElementMeta = document.getElementById('mobileElementMeta');
             const mobileBlockEditorControls = document.getElementById('mobileBlockEditorControls');
+            const mobileGlowColorControls = document.getElementById('mobileGlowColorControls');
             const mobileLogicControls = document.getElementById('mobileLogicControls');
             const mobileLogicGateModes = document.getElementById('mobileLogicGateModes');
             const mobileLogicParamGroup = document.getElementById('mobileLogicParamGroup');
@@ -2765,6 +2825,7 @@
             const mobileWireEditorControls = document.getElementById('mobileWireEditorControls');
             const mobileFontSizeValue = document.getElementById('mobileFontSizeValue');
             const mobileRgbColorPicker = document.getElementById('mobileRgbColorPicker');
+            const mobileRgbGlowColorPicker = document.getElementById('mobileRgbGlowColorPicker');
             const mobileWireLabelInput = document.getElementById('mobileWireLabelInput');
             const mobileWireRgbColorPicker = document.getElementById('mobileWireRgbColorPicker');
             const mobileWireFontSizeValue = document.getElementById('mobileWireFontSizeValue');
@@ -2776,10 +2837,12 @@
                     wireInspector.classList.add('hidden');
                     const isLogic = !!node.logicType;
                     const theme = getNodeTheme(node.color);
+                    const glowTheme = getNodeTheme(getDefaultGlowColor(node));
 
                     if (mobileElementEditor) {
                         mobileElementEditor.classList.remove('hidden');
                         if (mobileBlockEditorControls) mobileBlockEditorControls.classList.remove('hidden');
+                        if (mobileGlowColorControls) mobileGlowColorControls.classList.toggle('hidden', !isLogic);
                         if (mobileWireEditorControls) mobileWireEditorControls.classList.add('hidden');
 
                         const baseLabel = node.text || t('fallbackBlock');
@@ -2787,6 +2850,21 @@
                             mobileElementTitle.textContent = selectedNodeIds.size > 1
                                 ? `${baseLabel} (+${selectedNodeIds.size - 1})`
                                 : baseLabel;
+                        }
+                        if (mobileElementMeta) {
+                            const shapeKey = 'shape' + node.shape.charAt(0).toUpperCase() + node.shape.slice(1);
+                            mobileElementMeta.textContent = node.logicType
+                                ? (node.logicMode || node.logicType.replace('logic_', '').toUpperCase())
+                                : t(shapeKey);
+                        }
+                        if (mobileFontSizeValue) {
+                            mobileFontSizeValue.textContent = String(node.fontSize || 12);
+                        }
+                        if (mobileRgbColorPicker) {
+                            mobileRgbColorPicker.value = theme.border;
+                        }
+                        if (mobileRgbGlowColorPicker) {
+                            mobileRgbGlowColorPicker.value = glowTheme.border;
                         }
                         if (mobileElementMeta) {
                             const shapeKey = 'shape' + node.shape.charAt(0).toUpperCase() + node.shape.slice(1);
@@ -2864,9 +2942,10 @@
                         const rgbPicker = document.getElementById('rgbColorPicker');
                         if (rgbPicker) rgbPicker.value = theme.border;
                     }
-
-                    if (fontSizeValue) {
-                        fontSizeValue.textContent = String(node.fontSize || 12);
+                    if (glowColorSection) {
+                        glowColorSection.classList.toggle('hidden', !isLogic);
+                        const rgbGlowPicker = document.getElementById('rgbGlowColorPicker');
+                        if (rgbGlowPicker) rgbGlowPicker.value = glowTheme.border;
                     }
 
                     document.querySelectorAll('.shape-btn').forEach(btn => {
@@ -3041,6 +3120,26 @@
             selectedNodeIds.forEach(id => {
                 const node = state.nodes.find(n => n.id === id);
                 if (node) node.color = hexColor;
+            });
+            renderAll();
+        }
+
+        function changeSelectedGlowColor(newGlowColor) {
+            if (selectedNodeIds.size === 0) return;
+            selectedNodeIds.forEach(id => {
+                const node = state.nodes.find(n => n.id === id);
+                if (node && node.logicType) node.glowColor = newGlowColor;
+            });
+            updateInspectors();
+            renderAll();
+            pushHistory();
+        }
+
+        function changeSelectedCustomGlowColor(hexColor) {
+            if (selectedNodeIds.size === 0) return;
+            selectedNodeIds.forEach(id => {
+                const node = state.nodes.find(n => n.id === id);
+                if (node && node.logicType) node.glowColor = hexColor;
             });
             renderAll();
         }
@@ -3398,9 +3497,7 @@
                 const isLamp = node.logicType === 'logic_lamp';
                 const isActive = (runtimeSignals[node.id] || 0) === 1;
                 const isVisible = isNodeInViewport(node, visibleBounds);
-                const defaultColor = isLamp ? 'yellow' : UNIFORM_LOGIC_COLOR;
-                const effectiveColor = node.color || defaultColor;
-                const theme = getNodeTheme(effectiveColor);
+                const { baseTheme, glowTheme, glowColor } = getActiveNodeVisuals(node);
                 const isSelected = selectedNodeIds.has(node.id);
                 const isEditing = node.id === editingNodeId;
                 const fontSize = node.fontSize || 12;
@@ -3415,28 +3512,21 @@
                 wrapper.style.width = `${node.w}px`;
                 wrapper.style.height = `${node.h}px`;
 
-                let fillColor = theme.bg;
-                let strokeColor = theme.border;
-                let textColor = theme.text;
+                let fillColor = baseTheme.bg;
+                let strokeColor = baseTheme.border;
+                let textColor = baseTheme.text;
                 let filterGlow = !isVisible
                     ? 'none'
                     : (isSelected
-                        ? `drop-shadow(0 0 10px ${theme.border})`
+                        ? `drop-shadow(0 0 10px ${baseTheme.border})`
                         : `drop-shadow(0 8px 16px rgba(0, 0, 0, 0.55))`);
 
-                if (isLamp && isActive) {
-                    const lampGlowColor = brightenHexColor(effectiveColor, 1.5);
-                    fillColor = theme.bg;
-                    strokeColor = lampGlowColor;
-                    textColor = '#ffffff';
+                if (isLogic && isActive) {
+                    fillColor = glowTheme.bg;
+                    strokeColor = glowColor;
+                    textColor = isLamp ? '#ffffff' : glowTheme.text;
                     filterGlow = isVisible
-                        ? `drop-shadow(0 0 26px ${lampGlowColor}) drop-shadow(0 0 12px ${lampGlowColor}) drop-shadow(0 0 4px #ffffff)`
-                        : 'none';
-                } else if (isLogic && isActive) {
-                    const activeColor = brightenHexColor(effectiveColor, 1.45);
-                    strokeColor = activeColor;
-                    filterGlow = isVisible
-                        ? `drop-shadow(0 0 24px ${activeColor}) drop-shadow(0 0 11px ${activeColor}) drop-shadow(0 0 3px #ffffff)`
+                        ? `drop-shadow(0 0 26px ${glowColor}) drop-shadow(0 0 12px ${glowColor}) drop-shadow(0 0 4px #ffffff)`
                         : 'none';
                 }
 
@@ -3469,12 +3559,11 @@
                     const badgeBorder = isActive ? 'border-sky-400 text-sky-300' : 'border-slate-600/80 text-slate-300';
                     logicBadgeHtml = `<span class="logic-node-badge mt-1 px-1.5 py-0.5 rounded bg-slate-900/90 border ${badgeBorder} text-[9px] font-mono-tech pointer-events-none">${escapeHtml(btnState)}</span>`;
                 } else if (isLamp) {
-                    const lampGlowColor = brightenHexColor(effectiveColor, 1.4);
                     const lampIconClass = isActive ? 'fa-solid fa-lightbulb' : 'fa-regular fa-lightbulb text-slate-400';
                     const badgeStyle = isActive
-                        ? `border-color: ${lampGlowColor}; color: ${lampGlowColor};`
+                        ? `border-color: ${glowColor}; color: ${glowColor};`
                         : '';
-                    const iconStyle = isActive ? `color: ${lampGlowColor};` : '';
+                    const iconStyle = isActive ? `color: ${glowColor};` : '';
                     logicBadgeHtml = `<span class="logic-node-badge mt-1 flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-900/90 border ${isActive ? '' : 'border-slate-600/80 text-slate-400'} text-[9px] font-mono-tech pointer-events-none" style="${badgeStyle}"><i class="${lampIconClass}" style="${iconStyle}"></i>${isActive ? 'ON' : 'OFF'}</span>`;
                 }
 
@@ -3957,15 +4046,13 @@
                 }
 
                 const isSelected = selectedNodeIds.has(node.id);
-                const defaultColor = node.logicType === 'logic_lamp' ? 'yellow' : UNIFORM_LOGIC_COLOR;
-                const effectiveColor = node.color || defaultColor;
-                const theme = getNodeTheme(effectiveColor);
+                const { baseTheme, glowColor } = getActiveNodeVisuals(node);
                 if (!node.logicType) {
                     if (forceViewportSync && !wasVisible) {
                         const svg = el.querySelector('svg');
                         if (svg) {
                             svg.style.filter = isSelected
-                                ? `drop-shadow(0 0 10px ${theme.border})`
+                                ? `drop-shadow(0 0 10px ${baseTheme.border})`
                                 : `drop-shadow(0 8px 16px rgba(0, 0, 0, 0.55))`;
                         }
                     }
@@ -3986,15 +4073,11 @@
 
                     const svg = el.querySelector('svg');
                     if (svg) {
-                        if (isLamp && isActive) {
-                            const lampGlowColor = brightenHexColor(effectiveColor, 1.5);
-                            svg.style.filter = `drop-shadow(0 0 26px ${lampGlowColor}) drop-shadow(0 0 12px ${lampGlowColor}) drop-shadow(0 0 4px #ffffff)`;
-                        } else if (isActive) {
-                            const activeColor = brightenHexColor(effectiveColor, 1.45);
-                            svg.style.filter = `drop-shadow(0 0 24px ${activeColor}) drop-shadow(0 0 11px ${activeColor}) drop-shadow(0 0 3px #ffffff)`;
+                        if (isActive) {
+                            svg.style.filter = `drop-shadow(0 0 26px ${glowColor}) drop-shadow(0 0 12px ${glowColor}) drop-shadow(0 0 4px #ffffff)`;
                         } else {
                             svg.style.filter = isSelected
-                                ? `drop-shadow(0 0 10px ${theme.border})`
+                                ? `drop-shadow(0 0 10px ${baseTheme.border})`
                                 : `drop-shadow(0 8px 16px rgba(0, 0, 0, 0.55))`;
                         }
                     }
@@ -4017,11 +4100,10 @@
                             badgeEl.textContent = isHold ? (isActive ? 'HOLD • 1' : t('holdBadge')) : (isActive ? 'PULSE • 1' : formatTicksDuration(pulseTicks));
                             badgeEl.className = `logic-node-badge mt-1 px-1.5 py-0.5 rounded bg-slate-900/90 border ${isActive ? 'border-sky-400 text-sky-300' : 'border-slate-600/80 text-slate-300'} text-[9px] font-mono-tech pointer-events-none`;
                         } else if (isLamp) {
-                            const lampGlowColor = brightenHexColor(effectiveColor, 1.4);
                             badgeEl.className = `logic-node-badge mt-1 flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-900/90 border ${isActive ? '' : 'border-slate-600/80 text-slate-400'} text-[9px] font-mono-tech pointer-events-none`;
-                            badgeEl.style.borderColor = isActive ? lampGlowColor : '';
-                            badgeEl.style.color = isActive ? lampGlowColor : '';
-                            badgeEl.innerHTML = `<i class="${isActive ? 'fa-solid fa-lightbulb' : 'fa-regular fa-lightbulb text-slate-400'}" style="${isActive ? `color: ${lampGlowColor};` : ''}"></i>${isActive ? 'ON' : 'OFF'}`;
+                            badgeEl.style.borderColor = isActive ? glowColor : '';
+                            badgeEl.style.color = isActive ? glowColor : '';
+                            badgeEl.innerHTML = `<i class="${isActive ? 'fa-solid fa-lightbulb' : 'fa-regular fa-lightbulb text-slate-400'}" style="${isActive ? `color: ${glowColor};` : ''}"></i>${isActive ? 'ON' : 'OFF'}`;
                         }
                     }
                 }
