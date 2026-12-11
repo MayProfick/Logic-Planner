@@ -388,7 +388,7 @@
                         <div class="h-4 w-[1px] bg-slate-800 mx-0.5"></div>
 
                         <button type="button" onclick="changeSelectedFontSize(-2)" class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center justify-center">−</button>
-                        <span id="mobileFontSizeValue" class="font-mono-tech text-[11px] text-slate-200 w-6 text-center">12</span>
+                        <span id="mobileFontSizeValue" class="font-mono-tech text-[11px] text-slate-200 min-w-[1.5rem] px-0.5 text-center">12</span>
                         <button type="button" onclick="changeSelectedFontSize(2)" class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center justify-center">+</button>
                     </div>
 
@@ -445,7 +445,7 @@
                             <div class="h-4 w-[1px] bg-slate-800 mx-0.5"></div>
 
                             <button type="button" onclick="changeSelectedWireFontSize(-1)" class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center justify-center">−</button>
-                            <span id="mobileWireFontSizeValue" class="font-mono-tech text-[11px] text-slate-200 w-6 text-center">11</span>
+                            <span id="mobileWireFontSizeValue" class="font-mono-tech text-[11px] text-slate-200 min-w-[1.5rem] px-0.5 text-center">11</span>
                             <button type="button" onclick="changeSelectedWireFontSize(1)" class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-slate-200 flex items-center justify-center">+</button>
                         </div>
                     </div>
@@ -3271,7 +3271,7 @@
                 const node = state.nodes.find(n => n.id === id);
                 if (node) {
                     const curr = node.fontSize || 12;
-                    node.fontSize = Math.max(4, curr + delta);
+                    node.fontSize = Math.max(1, curr + delta);
                 }
             });
             updateInspectors();
@@ -3294,7 +3294,7 @@
             const wire = state.wires.find(w => w.id === selectedWireId);
             if (!wire) return;
             const curr = wire.fontSize || 11;
-            wire.fontSize = Math.max(4, curr + delta);
+            wire.fontSize = Math.max(1, curr + delta);
             updateInspectors();
             renderWires();
             pushHistory();
