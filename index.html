@@ -44,6 +44,17 @@
         .logic-active-node {
             animation: logicSignalPulse 1.4s ease-in-out infinite;
         }
+        .mobile-scroll-bar,
+        .mobile-scroll-bar * {
+            touch-action: pan-x !important;
+        }
+        .mobile-scroll-bar {
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+        }
+        .mobile-scroll-bar::-webkit-scrollbar {
+            display: none;
+        }
     </style>
 </head>
 <body class="bg-[#0f131a] text-slate-200 flex flex-col h-screen w-screen overflow-hidden">
@@ -105,7 +116,7 @@
     </header>
 
     <!-- Floating & draggable inspector for a selected block node (Desktop/Tablet) -->
-    <div id="nodeInspector" onmousedown="event.stopPropagation()" class="hidden z-30 fixed top-16 left-1/2 -translate-x-1/2 bg-[#161b24]/95 backdrop-blur-md border border-slate-700/90 rounded-2xl px-4 py-2.5 shadow-2xl flex flex-wrap items-center gap-3 max-w-[95vw] transition-shadow">
+    <div id="nodeInspector" onmousedown="event.stopPropagation()" class="hidden z-30 fixed top-16 left-1/2 -translate-x-1/2 bg-[#161b24]/95 backdrop-blur-md border border-slate-700/90 rounded-2xl px-4 py-2.5 shadow-2xl hidden md:flex flex-wrap items-center gap-3 max-w-[95vw] transition-shadow">
         <div id="nodeInspectorDragHandle" onmousedown="startInspectorDrag(event)" title="Перетащить редактор" class="cursor-grab active:cursor-grabbing px-1.5 py-1 rounded-lg bg-slate-800/70 hover:bg-slate-700/80 border border-slate-700/70 text-slate-400 hover:text-slate-200 flex items-center gap-1 text-[11px] shrink-0">
             <i class="fa-solid fa-grip-vertical text-xs"></i>
         </div>
@@ -209,7 +220,7 @@
     </div>
 
     <!-- Contextual inspector for a selected wire -->
-    <div id="wireInspector" class="hidden z-30 fixed top-16 left-1/2 -translate-x-1/2 bg-[#161b24]/95 backdrop-blur-md border border-slate-700/90 rounded-2xl px-4 py-2.5 shadow-2xl flex flex-wrap items-center gap-3">
+    <div id="wireInspector" class="hidden z-30 fixed top-16 left-1/2 -translate-x-1/2 bg-[#161b24]/95 backdrop-blur-md border border-slate-700/90 rounded-2xl px-4 py-2.5 shadow-2xl hidden md:flex flex-wrap items-center gap-3">
         <div class="flex items-center gap-2">
             <i class="fa-solid fa-minus text-slate-300 text-sm"></i>
             <span data-i18n="wireLabel" class="text-xs font-semibold text-slate-300">Связь:</span>
@@ -452,7 +463,7 @@
                 </div>
 
                 <!-- Main mobile quick-action buttons -->
-                <div class="flex items-center gap-1.5 bg-[#151a23]/95 backdrop-blur-md border border-slate-700/90 rounded-2xl px-2.5 py-2 shadow-2xl overflow-x-auto max-w-[95vw]">
+                <div id="mobileQuickScrollBar" class="mobile-scroll-bar flex items-center gap-1.5 bg-[#151a23]/95 backdrop-blur-md border border-slate-700/90 rounded-2xl px-2.5 py-2 shadow-2xl overflow-x-auto max-w-[94vw] w-full">
                     <button type="button" onclick="openMobileSpawnModal()" class="h-8 px-3 rounded-xl bg-sky-950/80 hover:bg-sky-800 border border-sky-600/70 text-sky-200 text-xs font-semibold inline-flex items-center gap-1.5 shrink-0 transition">
                         <i class="fa-solid fa-plus text-sky-300 text-xs"></i>
                         <span data-i18n="spawnMenuBtn">Меню</span>
@@ -2150,6 +2161,7 @@
             syncSettingsUi();
             updateWiresVisibilityUi();
             applyPaletteWidth(spawnDrawerWidth, false);
+            setupMobileBarTouchScroll();
             resizeGridCanvas();
             window.addEventListener('resize', () => {
                 applyUiScale();
@@ -2367,6 +2379,40 @@
             updateInspectors();
             patchRuntimeSignalsInDom(true);
             pushHistory();
+        }
+
+        function setupMobileBarTouchScroll() {
+            const bar = document.getElementById('mobileQuickScrollBar');
+            if (!bar) return;
+            let barTouchStartX = 0;
+            let barStartScrollLeft = 0;
+            let barDragged = false;
+
+            bar.addEventListener('touchstart', (e) => {
+                if (e.touches.length !== 1) return;
+                e.stopPropagation();
+                barTouchStartX = e.touches[0].clientX;
+                barStartScrollLeft = bar.scrollLeft;
+                barDragged = false;
+            }, { passive: true });
+
+            bar.addEventListener('touchmove', (e) => {
+                if (e.touches.length !== 1) return;
+                e.stopPropagation();
+                const dx = e.touches[0].clientX - barTouchStartX;
+                if (Math.abs(dx) > 4) {
+                    barDragged = true;
+                }
+                bar.scrollLeft = barStartScrollLeft - dx;
+            }, { passive: true });
+
+            bar.addEventListener('click', (e) => {
+                if (barDragged) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    barDragged = false;
+                }
+            }, true);
         }
 
         let twoFingerGesture = null;
@@ -3018,7 +3064,12 @@
                 syncPrimarySelection();
                 const node = state.nodes.find(n => n.id === selectedNodeId);
                 if (node) {
-                    nodeInspector.classList.remove('hidden');
+                    const isMobileViewport = window.innerWidth < 768;
+                    if (!isMobileViewport) {
+                        nodeInspector.classList.remove('hidden');
+                    } else {
+                        nodeInspector.classList.add('hidden');
+                    }
                     wireInspector.classList.add('hidden');
                     const isLogic = !!node.logicType;
 
@@ -3176,7 +3227,12 @@
             if (selectedWireId) {
                 const wire = state.wires.find(w => w.id === selectedWireId);
                 if (wire) {
-                    wireInspector.classList.remove('hidden');
+                    const isMobileViewport = window.innerWidth < 768;
+                    if (!isMobileViewport) {
+                        wireInspector.classList.remove('hidden');
+                    } else {
+                        wireInspector.classList.add('hidden');
+                    }
                     nodeInspector.classList.add('hidden');
                     document.getElementById('wireLabelInput').value = wire.label || '';
                     const wirePicker = document.getElementById('wireRgbColorPicker');
