@@ -1191,6 +1191,10 @@
             }
         };
 
+        function hasDesktopBridge() {
+            return Boolean(window.pywebview && window.pywebview.api);
+        }
+
         let currentLang = 'en';
         try {
             const savedLang = localStorage.getItem('logic_planner_v2_lang');
@@ -1541,8 +1545,31 @@
             return '#38bdf8';
         }
 
-        function hasDesktopBridge() {
-            return !!(window.pywebview && window.pywebview.api);
+        function getNodeGlowTheme(node) {
+            const raw = node.glowColor || (node.logicType === 'logic_lamp' ? 'yellow' : 'cyan');
+            if (COLOR_THEMES[raw]) return COLOR_THEMES[raw];
+            if (typeof raw === 'string' && raw.startsWith('#') && raw.length === 7) {
+                const r = parseInt(raw.slice(1, 3), 16);
+                const g = parseInt(raw.slice(3, 5), 16);
+                const b = parseInt(raw.slice(5, 7), 16);
+                const bgR = Math.round(15 + r * 0.16);
+                const bgG = Math.round(19 + g * 0.16);
+                const bgB = Math.round(26 + b * 0.16);
+                const txtR = Math.min(255, Math.round(r + (255 - r) * 0.72));
+                const txtG = Math.min(255, Math.round(g + (255 - g) * 0.72));
+                const txtB = Math.min(255, Math.round(b + (255 - b) * 0.72));
+                return {
+                    bg: `rgb(${bgR}, ${bgG}, ${bgB})`,
+                    border: raw,
+                    text: `rgb(${txtR}, ${txtG}, ${txtB})`
+                };
+            }
+            return COLOR_THEMES.cyan;
+        }
+
+        function getActiveGlowFilter(glowHex) {
+            // Multi-layered halo stronger than selection glow while keeping the block's chosen glow color
+            return `drop-shadow(0 0 8px ${glowHex}) drop-shadow(0 0 22px ${glowHex}bb) drop-shadow(0 0 42px ${glowHex}77)`;
         }
 
         function saveToLocalStorageSafe(key, value) {
@@ -1944,7 +1971,8 @@
                 const isActive = (runtimeSignals[node.id] || 0) === 1;
                 const isSelected = selectedNodeIds.has(node.id);
                 const theme = getNodeTheme(node.color || UNIFORM_LOGIC_COLOR);
-                const glowHex = getNodeGlowHex(node);
+                const glowTheme = getNodeGlowTheme(node);
+                const glowHex = glowTheme.border;
 
                 wrapper.classList.toggle('logic-active-node', isActive && !isLamp);
 
@@ -1955,16 +1983,11 @@
                     ? `drop-shadow(0 0 10px ${theme.border})`
                     : `drop-shadow(0 8px 16px rgba(0, 0, 0, 0.55))`;
 
-                if (isLamp && isActive) {
-                    fillColor = glowHex;
+                if (isActive) {
+                    fillColor = glowTheme.bg;
                     strokeColor = glowHex;
-                    textColor = '#0f172a';
-                    filterGlow = `drop-shadow(0 0 28px ${glowHex}) drop-shadow(0 0 14px ${glowHex}) drop-shadow(0 0 4px #ffffff)`;
-                } else if (isActive) {
-                    fillColor = glowHex;
-                    strokeColor = glowHex;
-                    textColor = '#0f172a';
-                    filterGlow = `drop-shadow(0 0 24px ${glowHex}) drop-shadow(0 0 11px ${glowHex}) drop-shadow(0 0 3px #ffffff)`;
+                    textColor = glowTheme.text;
+                    filterGlow = getActiveGlowFilter(glowHex);
                 }
 
                 const svg = wrapper.querySelector('svg');
@@ -1974,7 +1997,7 @@
                     if (shapeEl) {
                         shapeEl.setAttribute('fill', fillColor);
                         shapeEl.setAttribute('stroke', strokeColor);
-                        shapeEl.setAttribute('stroke-width', String(isActive ? 3.4 : (isSelected ? 2.8 : 2)));
+                        shapeEl.setAttribute('stroke-width', String(isActive ? 3.2 : (isSelected ? 2.8 : 2)));
                     }
                 }
 
@@ -2231,7 +2254,6 @@
             const step = baseStep * view.scale;
             const majorStep = step * 4;
 
-            // Anchor grid lines to the camera center target point
             const centerWorldX = w / 2 - 60;
             const centerWorldY = h / 2 - 80;
             const originScreenX = view.x + centerWorldX * view.scale;
@@ -2306,6 +2328,15 @@
             view.x = 60;
             view.y = 80;
             updateTransform();
+        }
+
+        function toggleTouchWireMode() {
+            touchWireMode = !touchWireMode;
+            touchWireFromId = null;
+            updateTouchBarButtons();
+            if (touchWireMode) {
+                showToast(t('touchWireModeOn'));
+            }
         }
 
         function updateTouchBarButtons() {
@@ -3585,7 +3616,8 @@
                 const isLamp = node.logicType === 'logic_lamp';
                 const isActive = (runtimeSignals[node.id] || 0) === 1;
                 const theme = getNodeTheme(node.color || UNIFORM_LOGIC_COLOR);
-                const glowHex = isLogic ? getNodeGlowHex(node) : '#38bdf8';
+                const glowTheme = isLogic ? getNodeGlowTheme(node) : COLOR_THEMES.cyan;
+                const glowHex = glowTheme.border;
                 const isSelected = selectedNodeIds.has(node.id);
                 const isSingleSelected = isSelected && selectedNodeIds.size === 1;
                 const isEditing = node.id === editingNodeId;
@@ -3606,19 +3638,14 @@
                     ? `drop-shadow(0 0 10px ${theme.border})`
                     : `drop-shadow(0 8px 16px rgba(0, 0, 0, 0.55))`;
 
-                if (isLamp && isActive) {
-                    fillColor = glowHex;
+                if (isLogic && isActive) {
+                    fillColor = glowTheme.bg;
                     strokeColor = glowHex;
-                    textColor = '#0f172a';
-                    filterGlow = `drop-shadow(0 0 28px ${glowHex}) drop-shadow(0 0 14px ${glowHex}) drop-shadow(0 0 4px #ffffff)`;
-                } else if (isLogic && isActive) {
-                    fillColor = glowHex;
-                    strokeColor = glowHex;
-                    textColor = '#0f172a';
-                    filterGlow = `drop-shadow(0 0 24px ${glowHex}) drop-shadow(0 0 11px ${glowHex}) drop-shadow(0 0 3px #ffffff)`;
+                    textColor = glowTheme.text;
+                    filterGlow = getActiveGlowFilter(glowHex);
                 }
 
-                const strokeWidth = isActive && isLogic ? 3.4 : (isSingleSelected ? 2.8 : 2);
+                const strokeWidth = isActive && isLogic ? 3.2 : (isSingleSelected ? 2.8 : 2);
                 const shapeSvg = buildShapeSvgMarkup(node.shape, node.w, node.h, fillColor, strokeColor, strokeWidth);
 
                 let logicBadgeHtml = '';
@@ -3633,7 +3660,7 @@
                     const paramText = timerEntry
                         ? `⏳ ${timerEntry.remainingTicks}t`
                         : `${defaultTicks}t`;
-                    logicBadgeHtml = `<span class="logic-status-badge mt-1 px-1.5 py-0.5 rounded bg-slate-900/90 border border-slate-600/80 text-[9px] font-mono-tech text-slate-300 pointer-events-none">${escapeHtml(paramText)}</span>`;
+                    logicBadgeHtml = `<span class="logic-status-badge mt-1 px-1.5 py-0.5 rounded bg-slate-900/90 border border-slate-600/80 text-slate-300 text-[9px] font-mono-tech text-slate-300 pointer-events-none">${escapeHtml(paramText)}</span>`;
                 } else if (node.logicType === 'logic_toggle') {
                     const toggleState = isActive ? 'ON • 1' : 'OFF • 0';
                     const badgeStyle = isActive ? `style="border-color:${glowHex};color:${glowHex};"` : '';
