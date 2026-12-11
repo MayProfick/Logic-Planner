@@ -3271,7 +3271,7 @@
                 const node = state.nodes.find(n => n.id === id);
                 if (node) {
                     const curr = node.fontSize || 12;
-                    node.fontSize = Math.min(48, Math.max(8, curr + delta));
+                    node.fontSize = Math.max(4, curr + delta);
                 }
             });
             updateInspectors();
@@ -3294,7 +3294,7 @@
             const wire = state.wires.find(w => w.id === selectedWireId);
             if (!wire) return;
             const curr = wire.fontSize || 11;
-            wire.fontSize = Math.min(32, Math.max(8, curr + delta));
+            wire.fontSize = Math.max(4, curr + delta);
             updateInspectors();
             renderWires();
             pushHistory();
