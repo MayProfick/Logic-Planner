@@ -116,7 +116,7 @@
     </header>
 
     <!-- Floating & draggable inspector for a selected block node (Desktop/Tablet) -->
-    <div id="nodeInspector" onmousedown="event.stopPropagation()" class="hidden z-30 fixed top-16 left-1/2 -translate-x-1/2 bg-[#161b24]/95 backdrop-blur-md border border-slate-700/90 rounded-2xl px-4 py-2.5 shadow-2xl hidden md:flex flex-wrap items-center gap-3 max-w-[95vw] transition-shadow">
+    <div id="nodeInspector" onmousedown="event.stopPropagation()" class="hidden z-30 fixed top-16 left-1/2 -translate-x-1/2 bg-[#161b24]/95 backdrop-blur-md border border-slate-700/90 rounded-2xl px-4 py-2.5 shadow-2xl flex-wrap items-center gap-3 max-w-[95vw] transition-shadow">
         <div id="nodeInspectorDragHandle" onmousedown="startInspectorDrag(event)" title="Перетащить редактор" class="cursor-grab active:cursor-grabbing px-1.5 py-1 rounded-lg bg-slate-800/70 hover:bg-slate-700/80 border border-slate-700/70 text-slate-400 hover:text-slate-200 flex items-center gap-1 text-[11px] shrink-0">
             <i class="fa-solid fa-grip-vertical text-xs"></i>
         </div>
@@ -220,7 +220,7 @@
     </div>
 
     <!-- Contextual inspector for a selected wire -->
-    <div id="wireInspector" class="hidden z-30 fixed top-16 left-1/2 -translate-x-1/2 bg-[#161b24]/95 backdrop-blur-md border border-slate-700/90 rounded-2xl px-4 py-2.5 shadow-2xl hidden md:flex flex-wrap items-center gap-3">
+    <div id="wireInspector" onmousedown="event.stopPropagation()" class="hidden z-30 fixed top-16 left-1/2 -translate-x-1/2 bg-[#161b24]/95 backdrop-blur-md border border-slate-700/90 rounded-2xl px-4 py-2.5 shadow-2xl flex-wrap items-center gap-3">
         <div class="flex items-center gap-2">
             <i class="fa-solid fa-minus text-slate-300 text-sm"></i>
             <span data-i18n="wireLabel" class="text-xs font-semibold text-slate-300">Связь:</span>
@@ -2167,6 +2167,7 @@
                 applyUiScale();
                 resizeGridCanvas();
                 drawGrid();
+                updateInspectors();
             });
 
             const saved = loadFromLocalStorageSafe('logic_planner_v2_state');
@@ -3067,10 +3068,13 @@
                     const isMobileViewport = window.innerWidth < 768;
                     if (!isMobileViewport) {
                         nodeInspector.classList.remove('hidden');
+                        nodeInspector.classList.add('flex');
                     } else {
                         nodeInspector.classList.add('hidden');
+                        nodeInspector.classList.remove('flex');
                     }
                     wireInspector.classList.add('hidden');
+                    wireInspector.classList.remove('flex');
                     const isLogic = !!node.logicType;
 
                     if (inspectorCustomPos) {
@@ -3230,10 +3234,13 @@
                     const isMobileViewport = window.innerWidth < 768;
                     if (!isMobileViewport) {
                         wireInspector.classList.remove('hidden');
+                        wireInspector.classList.add('flex');
                     } else {
                         wireInspector.classList.add('hidden');
+                        wireInspector.classList.remove('flex');
                     }
                     nodeInspector.classList.add('hidden');
+                    nodeInspector.classList.remove('flex');
                     document.getElementById('wireLabelInput').value = wire.label || '';
                     const wirePicker = document.getElementById('wireRgbColorPicker');
                     if (wirePicker) wirePicker.value = wire.color || '#ffffff';
@@ -3260,7 +3267,9 @@
             }
 
             nodeInspector.classList.add('hidden');
+            nodeInspector.classList.remove('flex');
             wireInspector.classList.add('hidden');
+            wireInspector.classList.remove('flex');
             if (mobileEditor) mobileEditor.classList.add('hidden');
         }
 
