@@ -588,10 +588,6 @@
                         <i class="fa-solid fa-clock-rotate-left text-slate-300"></i>
                         <span data-i18n="openUpdatesArchiveBtn">Открыть архив обновлений</span>
                     </button>
-                    <label data-i18n-title="loadUpdatesFileTitle" title="Выбрать файл архива (updates.json)" class="cursor-pointer px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-xs text-slate-300 transition">
-                        <i class="fa-solid fa-folder-open"></i>
-                        <input type="file" accept=".json" onchange="importUpdatesFile(event)" class="hidden">
-                    </label>
                 </div>
             </div>
 
@@ -614,11 +610,6 @@
                     <h3 data-i18n="updatesModalTitle" class="text-base font-bold text-slate-100">Архив обновлений</h3>
                 </div>
                 <div class="flex items-center gap-1.5">
-                    <label data-i18n-title="loadUpdatesFileTitle" title="Загрузить другой файл обновлений" class="cursor-pointer px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs text-slate-300 transition flex items-center gap-1.5">
-                        <i class="fa-solid fa-folder-open"></i>
-                        <span data-i18n="load">Загрузить</span>
-                        <input type="file" accept=".json" onchange="importUpdatesFile(event)" class="hidden">
-                    </label>
                     <button type="button" onclick="closeUpdatesModal()" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-slate-200 transition">
                         <i class="fa-solid fa-xmark"></i>
                     </button>
@@ -728,9 +719,8 @@
                 toastWiresHidden: 'Провода скрыты',
                 settingsUpdatesLabel: 'Архив обновлений',
                 openUpdatesArchiveBtn: 'Открыть архив обновлений',
-                loadUpdatesFileTitle: 'Выбрать файл архива (updates.json)',
                 updatesModalTitle: 'Архив обновлений',
-                updatesNotFound: 'Файл updates.json не найден. Вы можете выбрать его вручную через кнопку «Загрузить».',
+                updatesNotFound: 'Файл updates.json не найден.',
                 spawnMenuBtn: 'Меню',
                 mobileSpawnTitle: 'Добавить объект',
                 toggleSpawnMenuTitle: 'Открыть/закрыть меню спавна',
@@ -836,9 +826,10 @@
                 toastCleared: 'Холст очищен',
                 toastLogicActivated: 'Активировано',
                 toastToggleOn: 'Тумблер: ВКЛ (1)',
-                toastToggleOff: 'Тумблер: ВЫКЛ (0)',
+                toastToggleOff: 'Тумблер: ВИМК (0)',
                 toastTimerStarted: 'Таймер запущен',
-                toastGateEval: 'Лоджик блок'
+                toastGateEval: 'Лоджик блок',
+                unitSecShort: 'с'
             },
             en: {
                 appTitle: 'Logic Planner',
@@ -848,9 +839,8 @@
                 toastWiresHidden: 'Wires hidden',
                 settingsUpdatesLabel: 'Updates Archive',
                 openUpdatesArchiveBtn: 'Open updates archive',
-                loadUpdatesFileTitle: 'Select updates file (updates.json)',
                 updatesModalTitle: 'Updates Archive',
-                updatesNotFound: 'File updates.json was not found. You can load it manually using the Load button.',
+                updatesNotFound: 'File updates.json was not found.',
                 spawnMenuBtn: 'Menu',
                 mobileSpawnTitle: 'Add Object',
                 toggleSpawnMenuTitle: 'Toggle spawn menu',
@@ -958,7 +948,8 @@
                 toastToggleOn: 'Toggle: ON (1)',
                 toastToggleOff: 'Toggle: OFF (0)',
                 toastTimerStarted: 'Timer started',
-                toastGateEval: 'Logic Block'
+                toastGateEval: 'Logic Block',
+                unitSecShort: 's'
             },
             uk: {
                 appTitle: 'Logic Planner',
@@ -968,9 +959,8 @@
                 toastWiresHidden: 'Дроти сховано',
                 settingsUpdatesLabel: 'Архів оновлень',
                 openUpdatesArchiveBtn: 'Відкрити архів оновлень',
-                loadUpdatesFileTitle: 'Обрати файл архіву (updates.json)',
                 updatesModalTitle: 'Архів оновлень',
-                updatesNotFound: 'Файл updates.json не знайдено. Ви можете обрати його вручну кнопкою «Завантажити».',
+                updatesNotFound: 'Файл updates.json не знайдено.',
                 spawnMenuBtn: 'Меню',
                 mobileSpawnTitle: 'Додати обʼєкт',
                 toggleSpawnMenuTitle: 'Відкрити/закрити меню спавну',
@@ -1078,7 +1068,8 @@
                 toastToggleOn: 'Тумблер: УВІМК (1)',
                 toastToggleOff: 'Тумблер: ВИМК (0)',
                 toastTimerStarted: 'Таймер запущено',
-                toastGateEval: 'Лоджик блок'
+                toastGateEval: 'Лоджик блок',
+                unitSecShort: 'с'
             },
             zh: {
                 appTitle: '逻辑规划器',
@@ -1088,9 +1079,8 @@
                 toastWiresHidden: '已隐藏连线',
                 settingsUpdatesLabel: '更新档案',
                 openUpdatesArchiveBtn: '打开更新档案',
-                loadUpdatesFileTitle: '选择更新文件 (updates.json)',
                 updatesModalTitle: '更新档案',
-                updatesNotFound: '未找到 updates.json 文件，您可以点击“加载”手动选择。',
+                updatesNotFound: '未找到 updates.json 文件。',
                 spawnMenuBtn: '菜单',
                 mobileSpawnTitle: '添加对象',
                 toggleSpawnMenuTitle: '切换生成菜单',
@@ -1198,7 +1188,8 @@
                 toastToggleOn: '开关：开 (1)',
                 toastToggleOff: '开关：关 (0)',
                 toastTimerStarted: '定时器已启动',
-                toastGateEval: '逻辑模块'
+                toastGateEval: '逻辑模块',
+                unitSecShort: '秒'
             }
         };
 
@@ -1418,19 +1409,6 @@
             document.getElementById('updatesModal').classList.add('hidden');
         }
 
-        function importUpdatesFile(event) {
-            const file = event.target.files[0];
-            if (!file) return;
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                closeSettingsModal();
-                document.getElementById('updatesModal').classList.remove('hidden');
-                renderUpdatesArchive(String(e.target.result || ''));
-                event.target.value = '';
-            };
-            reader.readAsText(file);
-        }
-
         function renderUpdatesArchive(rawText) {
             const container = document.getElementById('updatesListContainer');
             try {
@@ -1579,7 +1557,6 @@
         }
 
         function getActiveGlowFilter(glowHex) {
-            // Multi-layered halo stronger than selection glow while keeping the block's chosen glow color
             return `drop-shadow(0 0 8px ${glowHex}) drop-shadow(0 0 22px ${glowHex}bb) drop-shadow(0 0 42px ${glowHex}77)`;
         }
 
@@ -1745,15 +1722,20 @@
         const LOGIC_GATE_MODES = ['AND', 'OR', 'XOR', 'NAND', 'NOR', 'NOT'];
         const UNIFORM_LOGIC_COLOR = 'darkGray';
 
+        // Deterministic tick-engine state (Scrap Mechanic style 40Hz default)
         const runtimeSignals = {};
-        const activeTimers = {};
-        const activePulses = {};
+        const prevTickOutputs = {};
+        const timerBuffers = {};
+        const timerManualPulse = {};
+        const buttonTicksRemaining = {};
         const heldButtons = new Set();
-        const prevInputState = {};
         const logicRuntime = {
             nodeActive: {},
             wireActive: {}
         };
+        let simulationLoopStarted = false;
+        let lastSimTimestamp = 0;
+        let simTickAccumulatorMs = 0;
 
         function isLogicType(typeOrShape) {
             return typeOrShape === 'logic_button'
@@ -1795,72 +1777,55 @@
             return Math.max(1, Math.round(val));
         }
 
+        function formatTimerDurationBadge(delayTicks, isActive, hasBufferedHigh) {
+            const safeTps = Math.max(1, ticksPerSecond || 40);
+            const rawSec = delayTicks / safeTps;
+            const formattedSec = Number(rawSec.toFixed(2)).toString();
+            const prefix = hasBufferedHigh && !isActive ? '⏳ ' : '';
+            return `${prefix}${delayTicks}t • ${formattedSec}${t('unitSecShort')}`;
+        }
+
         function isHoldModeButton(node) {
             return node && node.logicType === 'logic_button' && node.buttonMode === 'hold';
         }
 
-        function recomputeAllSignals() {
+        function pruneStaleRuntimeState() {
             const validIds = new Set(state.nodes.map(n => n.id));
             Object.keys(runtimeSignals).forEach(id => {
                 if (!validIds.has(id)) delete runtimeSignals[id];
             });
+            Object.keys(prevTickOutputs).forEach(id => {
+                if (!validIds.has(id)) delete prevTickOutputs[id];
+            });
+            Object.keys(timerBuffers).forEach(id => {
+                if (!validIds.has(id)) delete timerBuffers[id];
+            });
+            Object.keys(timerManualPulse).forEach(id => {
+                if (!validIds.has(id)) delete timerManualPulse[id];
+            });
+            Object.keys(buttonTicksRemaining).forEach(id => {
+                if (!validIds.has(id)) delete buttonTicksRemaining[id];
+            });
+        }
+
+        function syncImmediateInputsAndOutputs() {
+            pruneStaleRuntimeState();
 
             state.nodes.forEach(node => {
                 if (node.logicType === 'logic_toggle') {
                     const isOn = String(node.logicParam || 'OFF').toUpperCase() === 'ON';
                     runtimeSignals[node.id] = isOn ? 1 : 0;
+                    prevTickOutputs[node.id] = runtimeSignals[node.id];
                 } else if (node.logicType === 'logic_button') {
                     if (isHoldModeButton(node)) {
                         runtimeSignals[node.id] = heldButtons.has(node.id) ? 1 : 0;
                     } else {
-                        runtimeSignals[node.id] = activePulses[node.id] ? 1 : 0;
+                        runtimeSignals[node.id] = (buttonTicksRemaining[node.id] || 0) > 0 ? 1 : 0;
                     }
-                } else if (node.logicType === 'logic_timer') {
-                    runtimeSignals[node.id] = activePulses[node.id] ? 1 : 0;
+                    prevTickOutputs[node.id] = runtimeSignals[node.id];
                 } else if (runtimeSignals[node.id] === undefined) {
                     runtimeSignals[node.id] = 0;
-                }
-            });
-
-            const maxPasses = Math.max(4, state.nodes.length + 2);
-            for (let pass = 0; pass < maxPasses; pass++) {
-                let changed = false;
-                state.nodes.forEach(node => {
-                    if (
-                        node.logicType === 'logic_button' ||
-                        node.logicType === 'logic_toggle' ||
-                        node.logicType === 'logic_timer'
-                    ) {
-                        return;
-                    }
-                    const incoming = state.wires.filter(w => w.to === node.id);
-                    const inputSignals = incoming.map(w => runtimeSignals[w.from] || 0);
-                    let outVal = 0;
-                    if (node.logicType === 'logic_gate') {
-                        const mode = LOGIC_GATE_MODES.includes(node.logicMode) ? node.logicMode : 'AND';
-                        outVal = evaluateGateMode(mode, inputSignals);
-                    } else if (node.logicType === 'logic_lamp') {
-                        outVal = inputSignals.some(v => v === 1) ? 1 : 0;
-                    } else {
-                        outVal = inputSignals.some(v => v === 1) ? 1 : 0;
-                    }
-                    if ((runtimeSignals[node.id] || 0) !== outVal) {
-                        runtimeSignals[node.id] = outVal;
-                        changed = true;
-                    }
-                });
-                if (!changed) break;
-            }
-
-            state.nodes.forEach(node => {
-                if (node.logicType !== 'logic_timer') return;
-                const incoming = state.wires.filter(w => w.to === node.id);
-                const hasHigh = incoming.some(w => (runtimeSignals[w.from] || 0) === 1);
-                const wasHigh = !!prevInputState[node.id];
-                prevInputState[node.id] = hasHigh;
-
-                if (hasHigh && !wasHigh && !activeTimers[node.id]) {
-                    triggerTimerNode(node);
+                    prevTickOutputs[node.id] = 0;
                 }
             });
 
@@ -1872,12 +1837,153 @@
             });
         }
 
+        function stepSimulationTick() {
+            pruneStaleRuntimeState();
+
+            // Snapshot previous tick outputs so gates & timers propagate at 1 tick per step (Scrap Mechanic 40Hz)
+            state.nodes.forEach(node => {
+                prevTickOutputs[node.id] = runtimeSignals[node.id] ? 1 : 0;
+            });
+
+            const nextTickOutputs = {};
+
+            // 1. Evaluate input sources (Buttons & Toggles)
+            state.nodes.forEach(node => {
+                if (node.logicType === 'logic_toggle') {
+                    const isOn = String(node.logicParam || 'OFF').toUpperCase() === 'ON';
+                    nextTickOutputs[node.id] = isOn ? 1 : 0;
+                } else if (node.logicType === 'logic_button') {
+                    if (isHoldModeButton(node)) {
+                        nextTickOutputs[node.id] = heldButtons.has(node.id) ? 1 : 0;
+                    } else {
+                        const rem = buttonTicksRemaining[node.id] || 0;
+                        if (rem > 0) {
+                            nextTickOutputs[node.id] = 1;
+                            buttonTicksRemaining[node.id] = rem - 1;
+                        } else {
+                            nextTickOutputs[node.id] = 0;
+                            delete buttonTicksRemaining[node.id];
+                        }
+                    }
+                }
+            });
+
+            // 2. Evaluate Timers as exact FIFO shift-register delay lines
+            state.nodes.forEach(node => {
+                if (node.logicType !== 'logic_timer') return;
+
+                const delayTicks = Math.max(1, parseTicksParam(node.logicParam, 40));
+                if (!Array.isArray(timerBuffers[node.id])) {
+                    timerBuffers[node.id] = [];
+                }
+                const buf = timerBuffers[node.id];
+
+                const incoming = state.wires.filter(w => w.to === node.id);
+                const wireInHigh = incoming.some(w => (prevTickOutputs[w.from] || 0) === 1);
+                const manualHigh = (timerManualPulse[node.id] || 0) > 0;
+                if (manualHigh) {
+                    timerManualPulse[node.id] = timerManualPulse[node.id] - 1;
+                    if (timerManualPulse[node.id] <= 0) delete timerManualPulse[node.id];
+                }
+
+                const inVal = (wireInHigh || manualHigh) ? 1 : 0;
+                buf.push(inVal);
+
+                let outVal = 0;
+                while (buf.length > delayTicks) {
+                    outVal = buf.shift();
+                }
+
+                nextTickOutputs[node.id] = outVal ? 1 : 0;
+            });
+
+            // 3. Evaluate Logic Gates & Lamps (reading prevTickOutputs for authentic 1-tick gate propagation)
+            state.nodes.forEach(node => {
+                if (
+                    node.logicType === 'logic_button' ||
+                    node.logicType === 'logic_toggle' ||
+                    node.logicType === 'logic_timer'
+                ) {
+                    return;
+                }
+
+                const incoming = state.wires.filter(w => w.to === node.id);
+                const inputSignals = incoming.map(w => prevTickOutputs[w.from] || 0);
+
+                if (node.logicType === 'logic_gate') {
+                    const mode = LOGIC_GATE_MODES.includes(node.logicMode) ? node.logicMode : 'AND';
+                    nextTickOutputs[node.id] = evaluateGateMode(mode, inputSignals);
+                } else if (node.logicType === 'logic_lamp') {
+                    nextTickOutputs[node.id] = inputSignals.some(v => v === 1) ? 1 : 0;
+                } else {
+                    nextTickOutputs[node.id] = inputSignals.some(v => v === 1) ? 1 : 0;
+                }
+            });
+
+            let visualChanged = false;
+            state.nodes.forEach(node => {
+                const newVal = nextTickOutputs[node.id] ? 1 : 0;
+                if ((runtimeSignals[node.id] || 0) !== newVal) {
+                    visualChanged = true;
+                }
+                runtimeSignals[node.id] = newVal;
+                logicRuntime.nodeActive[node.id] = newVal === 1;
+            });
+
+            state.wires.forEach(w => {
+                const newWireVal = (runtimeSignals[w.from] || 0) === 1;
+                if (!!logicRuntime.wireActive[w.id] !== newWireVal) {
+                    visualChanged = true;
+                }
+                logicRuntime.wireActive[w.id] = newWireVal;
+            });
+
+            return visualChanged;
+        }
+
+        function startSimulationLoop() {
+            if (simulationLoopStarted) return;
+            simulationLoopStarted = true;
+            lastSimTimestamp = performance.now();
+
+            function frame(now) {
+                const elapsedMs = Math.min(250, Math.max(0, now - lastSimTimestamp));
+                lastSimTimestamp = now;
+                simTickAccumulatorMs += elapsedMs;
+
+                const tickIntervalMs = 1000 / Math.max(1, Math.min(100, ticksPerSecond));
+                let ticksProcessed = 0;
+                let anySignalChanged = false;
+                const maxTicksPerFrame = 25;
+
+                while (simTickAccumulatorMs >= tickIntervalMs && ticksProcessed < maxTicksPerFrame) {
+                    simTickAccumulatorMs -= tickIntervalMs;
+                    if (stepSimulationTick()) {
+                        anySignalChanged = true;
+                    }
+                    ticksProcessed++;
+                }
+
+                if (ticksProcessed > 0) {
+                    patchRuntimeSignalsInDom(anySignalChanged);
+                }
+
+                requestAnimationFrame(frame);
+            }
+
+            requestAnimationFrame(frame);
+        }
+
+        function recomputeAllSignals() {
+            syncImmediateInputsAndOutputs();
+        }
+
         function startButtonHold(nodeId) {
             const node = state.nodes.find(n => n.id === nodeId);
             if (!isHoldModeButton(node)) return false;
             if (!heldButtons.has(nodeId)) {
                 heldButtons.add(nodeId);
-                recomputeAllSignals();
+                syncImmediateInputsAndOutputs();
                 patchRuntimeSignalsInDom(true);
             }
             return true;
@@ -1886,7 +1992,7 @@
         function stopButtonHold(nodeId) {
             if (heldButtons.has(nodeId)) {
                 heldButtons.delete(nodeId);
-                recomputeAllSignals();
+                syncImmediateInputsAndOutputs();
                 patchRuntimeSignalsInDom(true);
             }
         }
@@ -1894,80 +2000,26 @@
         function stopAllButtonHolds() {
             if (heldButtons.size > 0) {
                 heldButtons.clear();
-                recomputeAllSignals();
+                syncImmediateInputsAndOutputs();
                 patchRuntimeSignalsInDom(true);
             }
         }
 
         function triggerPulseNode(node, ticks) {
             const safeTicks = Math.max(1, Math.round(ticks));
-            const pulseMs = Math.min(30000, Math.max(10, Math.round((safeTicks / ticksPerSecond) * 1000)));
-            const startedAt = performance.now();
-
-            if (activePulses[node.id]) {
-                clearTimeout(activePulses[node.id].timeoutId);
-                clearInterval(activePulses[node.id].intervalId);
-            }
-
-            const intervalId = setInterval(() => {
-                if (!activePulses[node.id]) {
-                    clearInterval(intervalId);
-                    return;
-                }
-                const elapsedTicks = Math.floor(((performance.now() - startedAt) / 1000) * ticksPerSecond);
-                activePulses[node.id].remainingTicks = Math.max(0, safeTicks - elapsedTicks);
-                patchRuntimeSignalsInDom(false);
-            }, Math.max(25, Math.min(100, Math.round(1000 / ticksPerSecond))));
-
-            const timeoutId = setTimeout(() => {
-                clearInterval(intervalId);
-                delete activePulses[node.id];
-                runtimeSignals[node.id] = 0;
-                recomputeAllSignals();
-                patchRuntimeSignalsInDom(true);
-            }, pulseMs);
-
-            activePulses[node.id] = {
-                timeoutId,
-                intervalId,
-                remainingTicks: safeTicks
-            };
+            buttonTicksRemaining[node.id] = safeTicks;
             runtimeSignals[node.id] = 1;
-            recomputeAllSignals();
+            prevTickOutputs[node.id] = 1;
+            logicRuntime.nodeActive[node.id] = true;
+            state.wires.forEach(w => {
+                if (w.from === node.id) logicRuntime.wireActive[w.id] = true;
+            });
             patchRuntimeSignalsInDom(true);
         }
 
         function triggerTimerNode(node) {
-            const delayTicks = parseTicksParam(node.logicParam, 40);
-            const delayMs = Math.min(60000, Math.max(10, Math.round((delayTicks / ticksPerSecond) * 1000)));
-            const startedAt = performance.now();
-
-            if (activeTimers[node.id]) {
-                clearTimeout(activeTimers[node.id].timeoutId);
-                clearInterval(activeTimers[node.id].intervalId);
-            }
-
-            const intervalId = setInterval(() => {
-                if (!activeTimers[node.id]) {
-                    clearInterval(intervalId);
-                    return;
-                }
-                const elapsedTicks = Math.floor(((performance.now() - startedAt) / 1000) * ticksPerSecond);
-                activeTimers[node.id].remainingTicks = Math.max(0, delayTicks - elapsedTicks);
-                patchRuntimeSignalsInDom(false);
-            }, Math.max(25, Math.min(100, Math.round(1000 / ticksPerSecond))));
-
-            const timeoutId = setTimeout(() => {
-                clearInterval(intervalId);
-                delete activeTimers[node.id];
-                triggerPulseNode(node, Math.max(1, Math.round(ticksPerSecond * 0.25)));
-            }, delayMs);
-
-            activeTimers[node.id] = {
-                timeoutId,
-                intervalId,
-                remainingTicks: delayTicks
-            };
+            // Inject a 1-tick pulse into the shift-register input so manual trigger replays after delayTicks
+            timerManualPulse[node.id] = 1;
             patchRuntimeSignalsInDom(false);
         }
 
@@ -2025,11 +2077,12 @@
                         badgeEl.style.borderColor = isActive ? glowHex : '';
                         badgeEl.style.color = isActive ? glowHex : '';
                     } else if (node.logicType === 'logic_timer') {
-                        const timerEntry = activeTimers[node.id];
                         const defaultTicks = parseTicksParam(node.logicParam, 40);
-                        badgeEl.textContent = timerEntry
-                            ? `⏳ ${timerEntry.remainingTicks}t`
-                            : `${defaultTicks}t`;
+                        const buf = timerBuffers[node.id];
+                        const hasBufferedHigh = Array.isArray(buf) && buf.includes(1);
+                        badgeEl.style.borderColor = isActive ? glowHex : (hasBufferedHigh ? '#38bdf8' : '');
+                        badgeEl.style.color = isActive ? glowHex : (hasBufferedHigh ? '#7dd3fc' : '');
+                        badgeEl.textContent = formatTimerDurationBadge(defaultTicks, isActive, hasBufferedHigh);
                     } else if (node.logicType === 'logic_toggle') {
                         badgeEl.textContent = isActive ? 'ON • 1' : 'OFF • 0';
                         badgeEl.style.borderColor = isActive ? glowHex : '';
@@ -2038,10 +2091,10 @@
                         if (isHoldModeButton(node)) {
                             badgeEl.textContent = isActive ? 'HOLD • 1' : t('holdBadge');
                         } else {
-                            const pulseEntry = activePulses[node.id];
+                            const remTicks = buttonTicksRemaining[node.id] || 0;
                             const defaultTicks = parseTicksParam(node.logicParam, 20);
-                            badgeEl.textContent = pulseEntry
-                                ? `PULSE ${pulseEntry.remainingTicks}t • 1`
+                            badgeEl.textContent = remTicks > 0
+                                ? `PULSE ${remTicks}t • 1`
                                 : `${defaultTicks}t`;
                         }
                         badgeEl.style.borderColor = isActive ? glowHex : '';
@@ -2190,6 +2243,7 @@
             updateHistoryButtons();
             updateTransform();
             renderAll();
+            startSimulationLoop();
 
             if (hasDesktopBridge()) {
                 syncFromDesktopAutosave();
@@ -2368,11 +2422,7 @@
             if (!node || node.logicType !== 'logic_button') return;
             node.buttonMode = mode;
             if (mode === 'hold') {
-                if (activePulses[node.id]) {
-                    clearTimeout(activePulses[node.id].timeoutId);
-                    clearInterval(activePulses[node.id].intervalId);
-                    delete activePulses[node.id];
-                }
+                delete buttonTicksRemaining[node.id];
             } else {
                 stopButtonHold(node.id);
             }
@@ -3720,12 +3770,14 @@
                     const badgeStyle = isActive ? `style="border-color:${glowHex};color:${glowHex};"` : '';
                     logicBadgeHtml = `<span ${badgeStyle} class="logic-status-badge mt-1 px-1.5 py-0.5 rounded bg-slate-900/90 border border-slate-600/80 text-slate-300 text-[9px] font-mono-tech font-semibold tracking-wider pointer-events-none">${escapeHtml(mode)} • ${sig}</span>`;
                 } else if (node.logicType === 'logic_timer') {
-                    const timerEntry = activeTimers[node.id];
                     const defaultTicks = parseTicksParam(node.logicParam, 40);
-                    const paramText = timerEntry
-                        ? `⏳ ${timerEntry.remainingTicks}t`
-                        : `${defaultTicks}t`;
-                    logicBadgeHtml = `<span class="logic-status-badge mt-1 px-1.5 py-0.5 rounded bg-slate-900/90 border border-slate-600/80 text-slate-300 text-[9px] font-mono-tech text-slate-300 pointer-events-none">${escapeHtml(paramText)}</span>`;
+                    const buf = timerBuffers[node.id];
+                    const hasBufferedHigh = Array.isArray(buf) && buf.includes(1);
+                    const badgeStyle = isActive
+                        ? `style="border-color:${glowHex};color:${glowHex};"`
+                        : (hasBufferedHigh ? 'style="border-color:#38bdf8;color:#7dd3fc;"' : '');
+                    const paramText = formatTimerDurationBadge(defaultTicks, isActive, hasBufferedHigh);
+                    logicBadgeHtml = `<span ${badgeStyle} class="logic-status-badge mt-1 px-1.5 py-0.5 rounded bg-slate-900/90 border border-slate-600/80 text-slate-300 text-[9px] font-mono-tech pointer-events-none">${escapeHtml(paramText)}</span>`;
                 } else if (node.logicType === 'logic_toggle') {
                     const toggleState = isActive ? 'ON • 1' : 'OFF • 0';
                     const badgeStyle = isActive ? `style="border-color:${glowHex};color:${glowHex};"` : '';
@@ -3736,9 +3788,9 @@
                     if (isHoldModeButton(node)) {
                         btnState = isActive ? 'HOLD • 1' : t('holdBadge');
                     } else {
-                        const pulseEntry = activePulses[node.id];
+                        const remTicks = buttonTicksRemaining[node.id] || 0;
                         const defaultTicks = parseTicksParam(node.logicParam, 20);
-                        btnState = pulseEntry ? `PULSE ${pulseEntry.remainingTicks}t • 1` : `${defaultTicks}t`;
+                        btnState = remTicks > 0 ? `PULSE ${remTicks}t • 1` : `${defaultTicks}t`;
                     }
                     logicBadgeHtml = `<span ${badgeStyle} class="logic-status-badge mt-1 px-1.5 py-0.5 rounded bg-slate-900/90 border border-slate-600/80 text-slate-300 text-[9px] font-mono-tech pointer-events-none">${escapeHtml(btnState)}</span>`;
                 } else if (isLamp) {
